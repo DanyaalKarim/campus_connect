@@ -17,6 +17,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
   String? _localError;
+  bool _isResetting = false;
 
   @override
   void dispose() {
@@ -46,17 +47,43 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
     }
   }
 
+  Future<void> _resetPassword() async {
+    final email = _emailController.text.trim();
+    if (email.isEmpty || !email.contains('@')) {
+      setState(() => _localError =
+          'Enter your email address above, then choose "Forgot password?".');
+      return;
+    }
+
+    final auth = context.read<AuthProvider>();
+    setState(() {
+      _isResetting = true;
+      _localError = null;
+    });
+    final success = await auth.resetPassword(email);
+    if (!mounted) return;
+    setState(() => _isResetting = false);
+
+    if (success) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Password reset link sent to $email')),
+      );
+    } else {
+      setState(() => _localError =
+          auth.errorMessage ?? 'Could not send a reset link. Try again.');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
-    final width = MediaQuery.of(context).size.width;
-    final isWide = width >= 900;
+    final isWide = MediaQuery.of(context).size.width >= 900;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F8FB),
+      backgroundColor: const Color(0xFFF4F6FA),
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1000),
+          constraints: const BoxConstraints(maxWidth: 960),
           child: Container(
             margin: const EdgeInsets.all(24),
             decoration: BoxDecoration(
@@ -71,173 +98,305 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                 ),
               ],
             ),
-            child: Flex(
-              direction: isWide ? Axis.horizontal : Axis.vertical,
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Container(
-                  constraints: isWide
-                      ? const BoxConstraints(
-                          minWidth: 380, maxWidth: 380, minHeight: 470)
-                      : const BoxConstraints(minHeight: 150),
-                  padding: const EdgeInsets.all(32),
-                  decoration: const BoxDecoration(
-                    color: Color(0xFF17233A),
-                    borderRadius: BorderRadius.only(
-                      topLeft: Radius.circular(20),
-                      bottomLeft: Radius.circular(20),
-                    ),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF2563EB),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Icon(Icons.school_rounded,
-                            color: Colors.white, size: 26),
-                      ),
-                      const SizedBox(height: 24),
-                      const Text(
-                        'CampusConnect',
-                        style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 26,
-                            fontWeight: FontWeight.w700),
-                      ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'Admin Console',
-                        style: TextStyle(
-                            color: Color(0xFF93C5FD),
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600),
-                      ),
-                      if (isWide) ...[
-                        const SizedBox(height: 24),
-                        const Text(
-                          'Manage events, users and announcements across '
-                          'your campus from one place.',
-                          style: TextStyle(
-                              color: Color(0xFF94A3B8),
-                              fontSize: 13,
-                              height: 1.6),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                Flexible(
-                  child: Padding(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(20),
+              child: Flex(
+                direction: isWide ? Axis.horizontal : Axis.vertical,
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(
+                    constraints: isWide
+                        ? const BoxConstraints(
+                            minWidth: 340, maxWidth: 340, minHeight: 520)
+                        : const BoxConstraints(minHeight: 150),
                     padding: const EdgeInsets.all(32),
-                    child: Form(
-                      key: _formKey,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          const Text(
-                            'Sign in',
-                            style: TextStyle(
-                                fontSize: 21,
-                                fontWeight: FontWeight.w700,
-                                color: Color(0xFF17233A)),
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [Color(0xFF1E293B), Color(0xFF17233A)],
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(11),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF2563EB),
+                            borderRadius: BorderRadius.circular(12),
                           ),
-                          const SizedBox(height: 6),
-                          const Text(
-                            'Use your administrator account to continue.',
-                            style: TextStyle(
-                                fontSize: 12.5, color: Color(0xFF94A3B8)),
-                          ),
-                          const SizedBox(height: 24),
-                          if (_localError != null)
-                            Container(
-                              padding: const EdgeInsets.all(12),
-                              margin: const EdgeInsets.only(bottom: 16),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFFEF2F2),
-                                borderRadius: BorderRadius.circular(10),
-                                border:
-                                    Border.all(color: const Color(0xFFFECACA)),
-                              ),
-                              child: Text(
-                                _localError!,
-                                style: const TextStyle(
-                                    fontSize: 12.5,
-                                    color: Color(0xFF991B1B)),
-                              ),
-                            ),
-                          TextFormField(
-                            controller: _emailController,
-                            keyboardType: TextInputType.emailAddress,
-                            decoration: const InputDecoration(
-                              labelText: 'Email address',
-                              prefixIcon: Icon(Icons.email_outlined, size: 18),
-                            ),
-                            validator: (value) => (value == null ||
-                                    value.trim().isEmpty ||
-                                    !value.contains('@'))
-                                ? 'Enter a valid email address'
-                                : null,
-                          ),
-                          const SizedBox(height: 16),
-                          TextFormField(
-                            controller: _passwordController,
-                            obscureText: _obscurePassword,
-                            decoration: InputDecoration(
-                              labelText: 'Password',
-                              prefixIcon:
-                                  const Icon(Icons.lock_outline, size: 18),
-                              suffixIcon: IconButton(
-                                onPressed: () => setState(
-                                    () => _obscurePassword =
-                                        !_obscurePassword),
-                                icon: Icon(_obscurePassword
-                                    ? Icons.visibility_outlined
-                                    : Icons.visibility_off_outlined,
-                                    size: 18),
-                              ),
-                            ),
-                            validator: (value) => (value == null ||
-                                    value.isEmpty)
-                                ? 'Password is required'
-                                : null,
-                            onFieldSubmitted: (_) => _login(),
-                          ),
-                          const SizedBox(height: 22),
-                          SizedBox(
-                            height: 46,
-                            child: ElevatedButton(
-                              onPressed: auth.isLoading ? null : _login,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF2563EB),
-                              ),
-                              child: auth.isLoading
-                                  ? const SizedBox(
-                                      width: 18,
-                                      height: 18,
-                                      child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                          color: Colors.white),
-                                    )
-                                  : const Text('Sign in to admin console'),
-                            ),
-                          ),
+                          child: const Icon(Icons.school_rounded,
+                              color: Colors.white, size: 24),
+                        ),
+                        const SizedBox(height: 22),
+                        const Text(
+                          'CampusConnect',
+                          style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 24,
+                              fontWeight: FontWeight.w700),
+                        ),
+                        const SizedBox(height: 6),
+                        const Text(
+                          'Admin Console',
+                          style: TextStyle(
+                              color: Color(0xFF93C5FD),
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600),
+                        ),
+                        if (isWide) ...[
+                          const SizedBox(height: 28),
+                          const _BrandPoint(
+                              icon: Icons.approval_outlined,
+                              text: 'Review and approve events'),
+                          const SizedBox(height: 14),
+                          const _BrandPoint(
+                              icon: Icons.people_outline,
+                              text: 'Manage users and roles'),
+                          const SizedBox(height: 14),
+                          const _BrandPoint(
+                              icon: Icons.campaign_outlined,
+                              text: 'Publish campus announcements'),
                         ],
+                      ],
+                    ),
+                  ),
+                  Flexible(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(32),
+                      child: Form(
+                        key: _formKey,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const Text(
+                              'Sign in',
+                              style: TextStyle(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF17233A)),
+                            ),
+                            const SizedBox(height: 6),
+                            const Text(
+                              'Use the admin account for your Firebase project.',
+                              style: TextStyle(
+                                  fontSize: 12.5, color: Color(0xFF94A3B8)),
+                            ),
+                            const SizedBox(height: 24),
+                            if (_localError != null)
+                              Container(
+                                padding: const EdgeInsets.all(12),
+                                margin: const EdgeInsets.only(bottom: 16),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFFEF2F2),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                      color: const Color(0xFFFECACA)),
+                                ),
+                                child: Text(
+                                  _localError!,
+                                  style: const TextStyle(
+                                      fontSize: 12.5,
+                                      color: Color(0xFF991B1B)),
+                                ),
+                              ),
+                            TextFormField(
+                              controller: _emailController,
+                              keyboardType: TextInputType.emailAddress,
+                              decoration: const InputDecoration(
+                                labelText: 'Email / admin ID',
+                                hintText: 'admin@yourcampus.edu',
+                                prefixIcon:
+                                    Icon(Icons.email_outlined, size: 18),
+                              ),
+                              validator: (value) => (value == null ||
+                                      value.trim().isEmpty ||
+                                      !value.contains('@'))
+                                  ? 'Enter a valid email address'
+                                  : null,
+                            ),
+                            const SizedBox(height: 16),
+                            TextFormField(
+                              controller: _passwordController,
+                              obscureText: _obscurePassword,
+                              decoration: InputDecoration(
+                                labelText: 'Password',
+                                prefixIcon:
+                                    const Icon(Icons.lock_outline, size: 18),
+                                suffixIcon: IconButton(
+                                  onPressed: () => setState(
+                                      () => _obscurePassword =
+                                          !_obscurePassword),
+                                  icon: Icon(_obscurePassword
+                                      ? Icons.visibility_outlined
+                                      : Icons.visibility_off_outlined,
+                                      size: 18),
+                                ),
+                              ),
+                              validator: (value) => (value == null ||
+                                      value.isEmpty)
+                                  ? 'Password is required'
+                                  : null,
+                              onFieldSubmitted: (_) => _login(),
+                            ),
+                            const SizedBox(height: 8),
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: TextButton(
+                                onPressed: _isResetting ? null : _resetPassword,
+                                child: Text(_isResetting
+                                    ? 'Sending reset link…'
+                                    : 'Forgot password?'),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            SizedBox(
+                              height: 46,
+                              child: ElevatedButton(
+                                onPressed: auth.isLoading ? null : _login,
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: const Color(0xFF2563EB),
+                                ),
+                                child: auth.isLoading
+                                    ? const SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                        child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                            color: Colors.white),
+                                      )
+                                    : const Text('Sign in to admin console'),
+                              ),
+                            ),
+                            const SizedBox(height: 24),
+                            const _SignInHelp(),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+class _BrandPoint extends StatelessWidget {
+  final IconData icon;
+  final String text;
+
+  const _BrandPoint({required this.icon, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Icon(icon, size: 17, color: const Color(0xFF60A5FA)),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            text,
+            style: const TextStyle(
+                color: Color(0xFFCBD5E1), fontSize: 12.5),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Bottom help block. It intentionally never shows or stores a password.
+class _SignInHelp extends StatelessWidget {
+  const _SignInHelp();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE6EAF0)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.info_outline,
+                  size: 16, color: Color(0xFF2563EB)),
+              const SizedBox(width: 8),
+              Text(
+                'Admin sign-in details',
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF334155),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          const _HelpRow(
+            label: 'Email / ID',
+            value: 'The email of a Firebase Auth user with role "admin".',
+          ),
+          const SizedBox(height: 7),
+          const _HelpRow(
+            label: 'Password',
+            value: 'The password for that account. Use "Forgot password?" '
+                'above to reset it via email.',
+          ),
+          const SizedBox(height: 10),
+          const Text(
+            'Credentials are managed in Firebase Authentication and are never '
+            'displayed or stored by this dashboard.',
+            style: TextStyle(
+                fontSize: 11, color: Color(0xFF94A3B8), height: 1.5),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HelpRow extends StatelessWidget {
+  final String label;
+  final String value;
+
+  const _HelpRow({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 78,
+          child: Text(
+            label,
+            style: const TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF475569)),
+          ),
+        ),
+        Expanded(
+          child: Text(
+            value,
+            style: const TextStyle(
+                fontSize: 11.5, color: Color(0xFF64748B), height: 1.45),
+          ),
+        ),
+      ],
     );
   }
 }
