@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../providers/auth_provider.dart';
+import '../../theme/admin_theme.dart';
 
 /// Sign-in screen used only on web. Uses the existing AuthProvider / AuthService.
 class AdminLoginScreen extends StatefulWidget {
@@ -80,7 +81,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
     final isWide = MediaQuery.of(context).size.width >= 900;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F6FA),
+      backgroundColor: AdminColors.background,
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 960),
@@ -89,7 +90,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: const Color(0xFFE6EAF0)),
+              border: Border.all(color: AdminColors.border),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.05),
@@ -115,7 +116,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                       gradient: LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
-                        colors: [Color(0xFF1E293B), Color(0xFF17233A)],
+                        colors: [AdminColors.navy, AdminColors.blue],
                       ),
                     ),
                     child: Column(
@@ -125,7 +126,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                         Container(
                           padding: const EdgeInsets.all(11),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF2563EB),
+                            color: AdminColors.blue,
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: const Icon(Icons.school_rounded,
@@ -178,13 +179,14 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                               style: TextStyle(
                                   fontSize: 22,
                                   fontWeight: FontWeight.w700,
-                                  color: Color(0xFF17233A)),
+                                  color: AdminColors.navy),
                             ),
                             const SizedBox(height: 6),
                             const Text(
                               'Use the admin account for your Firebase project.',
                               style: TextStyle(
-                                  fontSize: 12.5, color: Color(0xFF94A3B8)),
+                                  fontSize: 12.5,
+                                  color: AdminColors.textMuted),
                             ),
                             const SizedBox(height: 24),
                             if (_localError != null)
@@ -259,7 +261,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                               child: ElevatedButton(
                                 onPressed: auth.isLoading ? null : _login,
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFF2563EB),
+                                  backgroundColor: AdminColors.blue,
                                 ),
                                 child: auth.isLoading
                                     ? const SizedBox(
@@ -322,9 +324,9 @@ class _SignInHelp extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: AdminColors.background,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE6EAF0)),
+        border: Border.all(color: AdminColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -332,14 +334,14 @@ class _SignInHelp extends StatelessWidget {
           Row(
             children: [
               const Icon(Icons.info_outline,
-                  size: 16, color: Color(0xFF2563EB)),
+                  size: 16, color: AdminColors.blue),
               const SizedBox(width: 8),
               Text(
                 'Admin sign-in details',
                 style: const TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF334155),
+                  color: AdminColors.navy,
                 ),
               ),
             ],
@@ -360,7 +362,7 @@ class _SignInHelp extends StatelessWidget {
             'Credentials are managed in Firebase Authentication and are never '
             'displayed or stored by this dashboard.',
             style: TextStyle(
-                fontSize: 11, color: Color(0xFF94A3B8), height: 1.5),
+                fontSize: 11, color: AdminColors.textMuted, height: 1.5),
           ),
         ],
       ),
@@ -386,14 +388,16 @@ class _HelpRow extends StatelessWidget {
             style: const TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF475569)),
+                color: AdminColors.textSecondary),
           ),
         ),
         Expanded(
           child: Text(
             value,
             style: const TextStyle(
-                fontSize: 11.5, color: Color(0xFF64748B), height: 1.45),
+                fontSize: 11.5,
+                color: AdminColors.textSecondary,
+                height: 1.45),
           ),
         ),
       ],

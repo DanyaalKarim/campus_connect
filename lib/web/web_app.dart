@@ -5,6 +5,7 @@ import '../providers/auth_provider.dart';
 import 'layouts/admin_shell.dart';
 import 'providers/admin_provider.dart';
 import 'screens/admin/login_screen.dart';
+import 'theme/admin_theme.dart';
 
 /// Web-only root. Mobile keeps using SplashScreen in main.dart.
 class WebApp extends StatefulWidget {
@@ -80,7 +81,7 @@ class _WebAccessDenied extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F8FB),
+      backgroundColor: AdminColors.background,
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 460),
@@ -109,7 +110,7 @@ class _WebAccessDenied extends StatelessWidget {
                     style: TextStyle(
                         fontSize: 19,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF17233A)),
+                        color: AdminColors.navy),
                   ),
                   const SizedBox(height: 10),
                   Text(

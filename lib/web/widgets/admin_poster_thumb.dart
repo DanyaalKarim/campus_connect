@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/admin_theme.dart';
+
 /// Event poster thumbnail with a safe placeholder when no URL is available
 /// or the image cannot be loaded.
 class AdminPosterThumb extends StatelessWidget {
@@ -18,13 +20,13 @@ class AdminPosterThumb extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: const Color(0xFFEEF2F7),
+        color: AdminColors.lightGrey,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Icon(
         Icons.event_outlined,
         size: size * 0.45,
-        color: const Color(0xFF94A3B8),
+        color: AdminColors.textMuted,
       ),
     );
 
@@ -44,7 +46,7 @@ class AdminPosterThumb extends StatelessWidget {
             width: size,
             height: size,
             decoration: BoxDecoration(
-              color: const Color(0xFFEEF2F7),
+              color: AdminColors.lightGrey,
               borderRadius: BorderRadius.circular(10),
             ),
             child: const Center(

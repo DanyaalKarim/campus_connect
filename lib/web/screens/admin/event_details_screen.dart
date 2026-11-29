@@ -9,6 +9,7 @@ import '../../widgets/admin_error_banner.dart';
 import '../../widgets/admin_panel.dart';
 import '../../widgets/admin_poster_thumb.dart';
 import '../../widgets/admin_status_badge.dart';
+import '../../theme/admin_theme.dart';
 
 /// Full submission review with approval / rejection actions.
 class AdminEventDetailsScreen extends StatelessWidget {
@@ -68,10 +69,10 @@ class AdminEventDetailsScreen extends StatelessWidget {
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F8FB),
+      backgroundColor: AdminColors.background,
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF17233A),
+        backgroundColor: AdminColors.surface,
+        foregroundColor: AdminColors.navy,
         elevation: 0,
         title: const Text(
           'Event review',
@@ -147,7 +148,7 @@ class _EventDetails extends StatelessWidget {
                                 style: const TextStyle(
                                     fontSize: 19,
                                     fontWeight: FontWeight.w700,
-                                    color: Color(0xFF17233A)),
+                                    color: AdminColors.navy),
                               ),
                               const SizedBox(height: 8),
                               Wrap(
@@ -173,7 +174,9 @@ class _EventDetails extends StatelessWidget {
                           ? 'No description provided.'
                           : event.description,
                       style: const TextStyle(
-                          fontSize: 13, height: 1.6, color: Color(0xFF475569)),
+                          fontSize: 13,
+                          height: 1.6,
+                          color: AdminColors.textSecondary),
                     ),
                   ],
                 ),
@@ -216,8 +219,9 @@ class _EventDetails extends StatelessWidget {
                       icon: const Icon(Icons.close, size: 17),
                       label: const Text('Reject'),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFFDC2626),
-                        side: const BorderSide(color: Color(0xFFFCA5A5)),
+                        foregroundColor: AdminColors.danger,
+                        side: BorderSide(
+                            color: AdminColors.danger.withValues(alpha: 0.4)),
                         minimumSize: const Size(0, 46),
                       ),
                     ),
@@ -236,7 +240,8 @@ class _EventDetails extends StatelessWidget {
                           : const Icon(Icons.check, size: 17),
                       label: const Text('Approve event'),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF16A34A),
+                        backgroundColor: AdminColors.green,
+                        foregroundColor: Colors.white,
                         minimumSize: const Size(0, 46),
                       ),
                     ),
@@ -322,7 +327,7 @@ class _InfoRow extends StatelessWidget {
               fontSize: 10,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.6,
-              color: Color(0xFF94A3B8)),
+              color: AdminColors.textMuted),
         ),
         const SizedBox(height: 5),
         Text(
@@ -330,7 +335,7 @@ class _InfoRow extends StatelessWidget {
           style: const TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
-              color: Color(0xFF334155)),
+              color: AdminColors.navy),
         ),
       ],
     );

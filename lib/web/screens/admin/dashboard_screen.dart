@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../models/event_model.dart';
-import '../../../providers/auth_provider.dart';
 import '../../providers/admin_provider.dart';
+import '../../theme/admin_theme.dart';
 import '../../widgets/admin_charts.dart';
 import '../../widgets/admin_empty_state.dart';
 import '../../widgets/admin_error_banner.dart';
+import '../../widgets/admin_line_chart.dart';
 import '../../widgets/admin_panel.dart';
 import '../../widgets/admin_stat_card.dart';
 import 'event_details_screen.dart';
@@ -18,7 +19,6 @@ class AdminDashboardScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final admin = context.watch<AdminProvider>();
-    final auth = context.watch<AuthProvider>();
     final stats = admin.stats;
     final width = MediaQuery.of(context).size.width;
 
@@ -27,49 +27,42 @@ class AdminDashboardScreen extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            CircularProgressIndicator(),
+            CircularProgressIndicator(color: AdminColors.blue),
             SizedBox(height: 14),
             Text('Loading dashboard…',
-                style: TextStyle(fontSize: 13, color: Color(0xFF94A3B8))),
+                style: TextStyle(fontSize: 13, color: AdminColors.textMuted)),
           ],
         ),
       );
     }
 
+    final trend = _EventTrend(admin.events);
+
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(AdminSpacing.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Welcome back, ${auth.getUserName()}',
-            style: const TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFF17233A),
-            ),
+          const AdminPageHeader(
+            title: 'Dashboard overview',
+            subtitle: 'Live platform activity across CampusConnect',
           ),
-          const SizedBox(height: 4),
-          Text(
-            'Here is what is happening across CampusConnect today.',
-            style: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
-          ),
-          const SizedBox(height: 18),
           if (admin.errorMessage != null)
             Padding(
-              padding: const EdgeInsets.only(bottom: 16),
+              padding: const EdgeInsets.only(top: 16),
               child: AdminErrorBanner(
                 message: admin.errorMessage!,
                 onDismiss: admin.clearError,
               ),
             ),
+          const SizedBox(height: 20),
           LayoutBuilder(
             builder: (context, constraints) {
               final cardWidth = width < 640
                   ? constraints.maxWidth
-                  : width < 1200
+                  : width < 1100
                       ? (constraints.maxWidth - 16) / 2
-                      : (constraints.maxWidth - 48) / 4;
+                      : (constraints.maxWidth - 32) / 3;
               return Wrap(
                 spacing: 16,
                 runSpacing: 16,
@@ -77,31 +70,56 @@ class AdminDashboardScreen extends StatelessWidget {
                   SizedBox(
                     width: cardWidth,
                     child: AdminStatCard(
-                      label: 'Total users',
+                      label: 'Total Users',
                       value: '${stats.totalUsers}',
                       subtitle: '${stats.activeUsers} active',
                       icon: Icons.people_alt_outlined,
-                      color: const Color(0xFF2563EB),
+                      color: AdminColors.blue,
+                      tint: AdminColors.blueSoft,
                     ),
                   ),
                   SizedBox(
                     width: cardWidth,
                     child: AdminStatCard(
-                      label: 'Total events',
+                      label: 'Total Students',
+                      value: '${stats.students}',
+                      subtitle: '${stats.blockedUsers} blocked',
+                      icon: Icons.school_outlined,
+                      color: AdminColors.purple,
+                      tint: AdminColors.purpleSoft,
+                    ),
+                  ),
+                  SizedBox(
+                    width: cardWidth,
+                    child: AdminStatCard(
+                      label: 'Total Organizers',
+                      value: '${stats.organizers}',
+                      subtitle: '${stats.admins} administrators',
+                      icon: Icons.event_note_outlined,
+                      color: AdminColors.pink,
+                      tint: AdminColors.pinkSoft,
+                    ),
+                  ),
+                  SizedBox(
+                    width: cardWidth,
+                    child: AdminStatCard(
+                      label: 'Total Events',
                       value: '${stats.totalEvents}',
-                      subtitle: '${stats.approvedEvents} approved',
-                      icon: Icons.event_available_outlined,
-                      color: const Color(0xFF7C3AED),
+                      subtitle: '${stats.rejectedEvents} rejected',
+                      icon: Icons.event_outlined,
+                      color: AdminColors.blue,
+                      tint: AdminColors.blueSoft,
                     ),
                   ),
                   SizedBox(
                     width: cardWidth,
                     child: AdminStatCard(
-                      label: 'Pending approvals',
+                      label: 'Pending Events',
                       value: '${stats.pendingEvents}',
                       subtitle: 'Need your review',
                       icon: Icons.pending_actions_outlined,
-                      color: const Color(0xFFF59E0B),
+                      color: AdminColors.orange,
+                      tint: AdminColors.orangeSoft,
                       onTap: stats.pendingEvents > 0
                           ? () => _openFirstPending(context, admin)
                           : null,
@@ -110,11 +128,12 @@ class AdminDashboardScreen extends StatelessWidget {
                   SizedBox(
                     width: cardWidth,
                     child: AdminStatCard(
-                      label: 'Registrations',
-                      value: '${stats.totalRegistrations}',
-                      subtitle: '${stats.formattedAttendanceRate} attendance',
-                      icon: Icons.how_to_reg_outlined,
-                      color: const Color(0xFF059669),
+                      label: 'Approved Events',
+                      value: '${stats.approvedEvents}',
+                      subtitle: 'Visible to students',
+                      icon: Icons.event_available_outlined,
+                      color: AdminColors.green,
+                      tint: AdminColors.greenSoft,
                     ),
                   ),
                 ],
@@ -122,6 +141,43 @@ class AdminDashboardScreen extends StatelessWidget {
             },
           ),
           const SizedBox(height: 20),
+
+          // Event statistics over time — derived from event createdAt fields.
+          AdminPanel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AdminPanelHeader(
+                  title: 'Event statistics',
+                  subtitle: 'Events submitted over the last 6 months',
+                  actions: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: AdminColors.blueSoft,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: const Text(
+                        'Last 6 months',
+                        style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: AdminColors.blue),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                AdminLineChart(
+                  labels: trend.labels,
+                  series: trend.series,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+
           LayoutBuilder(
             builder: (context, constraints) {
               final panelWidth = width < 1000
@@ -151,8 +207,8 @@ class AdminDashboardScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           const AdminPanelHeader(
-                            title: 'User breakdown',
-                            subtitle: 'Roles across the platform',
+                            title: 'User statistics',
+                            subtitle: 'Students, organizers and administrators',
                           ),
                           const SizedBox(height: 18),
                           AdminDonutChart(
@@ -163,11 +219,89 @@ class AdminDashboardScreen extends StatelessWidget {
                               stats.admins,
                             ],
                             colors: const [
-                              Color(0xFF2563EB),
-                              Color(0xFF7C3AED),
-                              Color(0xFF059669),
+                              AdminColors.blue,
+                              AdminColors.purple,
+                              AdminColors.pink,
                             ],
                             centerLabel: 'users',
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 20),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final panelWidth = width < 1000
+                  ? constraints.maxWidth
+                  : (constraints.maxWidth - 20) / 2;
+              return Wrap(
+                spacing: 20,
+                runSpacing: 20,
+                children: [
+                  SizedBox(
+                    width: panelWidth,
+                    child: AdminPanel(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const AdminPanelHeader(
+                            title: 'Event status distribution',
+                            subtitle: 'Approval pipeline overview',
+                          ),
+                          const SizedBox(height: 18),
+                          AdminDonutChart(
+                            labels: const ['Approved', 'Pending', 'Rejected'],
+                            values: [
+                              stats.approvedEvents,
+                              stats.pendingEvents,
+                              stats.rejectedEvents,
+                            ],
+                            colors: const [
+                              AdminColors.green,
+                              AdminColors.orange,
+                              AdminColors.danger,
+                            ],
+                            centerLabel: 'events',
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  SizedBox(
+                    width: panelWidth,
+                    child: AdminPanel(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const AdminPanelHeader(
+                            title: 'Attendance statistics',
+                            subtitle: 'Registrations vs. recorded attendance',
+                          ),
+                          const SizedBox(height: 20),
+                          AdminBarChart(
+                            data: {
+                              'Registrations': stats.totalRegistrations,
+                              'Attendance records': stats.totalAttendance,
+                              'Present': stats.presentAttendance,
+                            },
+                            colors: const [
+                              AdminColors.blue,
+                              AdminColors.purple,
+                              AdminColors.green,
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Attendance rate: ${stats.formattedAttendanceRate}',
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              color: AdminColors.textMuted,
+                            ),
                           ),
                         ],
                       ),
@@ -190,6 +324,59 @@ class AdminDashboardScreen extends StatelessWidget {
   }
 }
 
+/// Monthly breakdown built only from existing event records.
+class _EventTrend {
+  static const int _months = 6;
+  static const List<String> _monthNames = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  ];
+
+  late final List<String> labels;
+  late final List<AdminLineSeries> series;
+
+  _EventTrend(List<EventModel> events) {
+    final now = DateTime.now();
+    labels = List.generate(_months, (index) {
+      final date = DateTime(now.year, now.month - (_months - 1 - index), 1);
+      return _monthNames[date.month - 1];
+    });
+
+    final totals = List<int>.filled(_months, 0);
+    final approved = List<int>.filled(_months, 0);
+    final pending = List<int>.filled(_months, 0);
+
+    for (final event in events) {
+      final offset = (now.year - event.createdAt.year) * 12 +
+          now.month -
+          event.createdAt.month;
+      if (offset < 0 || offset >= _months) continue;
+      final index = _months - 1 - offset;
+      totals[index] += 1;
+      if (event.status == 'approved') approved[index] += 1;
+      if (event.status == 'pending') pending[index] += 1;
+    }
+
+    series = [
+      AdminLineSeries(
+        name: 'Total events',
+        color: AdminColors.blue,
+        values: totals.map((v) => v.toDouble()).toList(),
+      ),
+      AdminLineSeries(
+        name: 'Approved',
+        color: AdminColors.green,
+        values: approved.map((v) => v.toDouble()).toList(),
+      ),
+      AdminLineSeries(
+        name: 'Pending',
+        color: AdminColors.orange,
+        values: pending.map((v) => v.toDouble()).toList(),
+      ),
+    ];
+  }
+}
+
 class _PendingEventsPanel extends StatelessWidget {
   final List<EventModel> events;
   final int totalPending;
@@ -204,6 +391,7 @@ class _PendingEventsPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AdminPanel(
+      accent: AdminColors.orange,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -226,23 +414,31 @@ class _PendingEventsPanel extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: 8),
                 child: ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const CircleAvatar(
-                    backgroundColor: Color(0xFFFEF3C7),
-                    child: Icon(Icons.event_outlined,
-                        size: 18, color: Color(0xFFB45309)),
+                  leading: Container(
+                    padding: const EdgeInsets.all(9),
+                    decoration: BoxDecoration(
+                      color: AdminColors.orangeSoft,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(Icons.event_outlined,
+                        size: 18, color: AdminColors.orange),
                   ),
                   title: Text(
                     event.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                        fontSize: 13, fontWeight: FontWeight.w600),
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: AdminColors.navy),
                   ),
                   subtitle: Text(
                     '${event.organizerName} · ${event.formattedDate}',
-                    style: const TextStyle(fontSize: 11),
+                    style: const TextStyle(
+                        fontSize: 11, color: AdminColors.textMuted),
                   ),
-                  trailing: const Icon(Icons.chevron_right, size: 18),
+                  trailing: const Icon(Icons.chevron_right,
+                      size: 18, color: AdminColors.textMuted),
                   onTap: () => onOpen(event.eventId),
                 ),
               ),

@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../theme/admin_theme.dart';
+
 /// Dependency-free donut chart drawn with a CustomPainter.
 class AdminDonutChart extends StatelessWidget {
   final List<String> labels;
@@ -26,67 +28,76 @@ class AdminDonutChart extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        SizedBox(
-          width: 180,
-          height: 180,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              CustomPaint(
-                painter: _DonutPainter(
-                  values: values,
-                  colors: colors,
-                  total: total,
+        Tooltip(
+          message: '$centerLabel: $total',
+          child: SizedBox(
+            width: 190,
+            height: 190,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                CustomPaint(
+                  painter: _DonutPainter(
+                    values: values,
+                    colors: colors,
+                    total: total,
+                  ),
+                  child: const SizedBox.expand(),
                 ),
-                child: const SizedBox.expand(),
-              ),
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    centerValue ?? total.toString(),
-                    style: const TextStyle(
-                      fontSize: 26,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF17233A),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      centerValue ?? total.toString(),
+                      style: const TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w700,
+                        color: AdminColors.navy,
+                      ),
                     ),
-                  ),
-                  Text(
-                    centerLabel,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: Color(0xFF94A3B8),
+                    Text(
+                      centerLabel,
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        color: AdminColors.textMuted,
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            ],
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 18),
         Wrap(
           spacing: 14,
-          runSpacing: 8,
+          runSpacing: 10,
           alignment: WrapAlignment.center,
           children: [
             for (var i = 0; i < labels.length; i++)
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 9,
-                    height: 9,
-                    decoration: BoxDecoration(
-                      color: colors[i % colors.length],
-                      borderRadius: BorderRadius.circular(3),
+              Tooltip(
+                message: '${labels[i]}: ${values[i]}',
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 10,
+                      height: 10,
+                      decoration: BoxDecoration(
+                        color: colors[i % colors.length],
+                        borderRadius: BorderRadius.circular(3),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    '${labels[i]}  ${values[i]}',
-                    style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
-                  ),
-                ],
+                    const SizedBox(width: 7),
+                    Text(
+                      '${labels[i]}  ${values[i]}',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AdminColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
               ),
           ],
         ),
@@ -110,27 +121,38 @@ class _DonutPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final rect = Rect.fromCircle(
       center: size.center(Offset.zero),
-      radius: size.width / 2 - 10,
+      radius: size.width / 2 - 12,
     );
-    final backgroundPaint = Paint()
-      ..color = const Color(0xFFEEF2F7)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 18;
-    canvas.drawCircle(rect.center, rect.width / 2, backgroundPaint);
+    canvas.drawCircle(
+      rect.center,
+      rect.width / 2,
+      Paint()
+        ..color = AdminColors.lightGrey
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 20,
+    );
 
     if (total == 0) return;
 
     var startAngle = -math.pi / 2;
     const fullCircle = math.pi * 2;
     for (var i = 0; i < values.length; i++) {
-      if (values[i] <= 0) continue;
+      if (values[i] <= 0) {
+        continue;
+      }
       final sweep = (values[i] / total) * fullCircle;
-      final paint = Paint()
-        ..color = colors[i % colors.length]
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 18
-        ..strokeCap = StrokeCap.butt;
-      canvas.drawArc(rect, startAngle, sweep - 0.02, false, paint);
+      final gap = values[i] / total >= 0.98 ? 0.0 : 0.025;
+      canvas.drawArc(
+        rect,
+        startAngle + gap / 2,
+        sweep - gap,
+        false,
+        Paint()
+          ..color = colors[i % colors.length]
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 20
+          ..strokeCap = StrokeCap.round,
+      );
       startAngle += sweep;
     }
   }
@@ -152,17 +174,19 @@ class _DonutPainter extends CustomPainter {
   }
 }
 
-/// Simple horizontal bar chart that works at any screen width.
+/// Horizontal bar chart with rounded coloured bars. Works at any width.
 class AdminBarChart extends StatelessWidget {
   final Map<String, int> data;
   final Color color;
+  final List<Color>? colors;
   final int maxBars;
   final String unit;
 
   const AdminBarChart({
     super.key,
     required this.data,
-    this.color = const Color(0xFF2563EB),
+    this.color = AdminColors.blue,
+    this.colors,
     this.maxBars = 8,
     this.unit = '',
   });
@@ -171,10 +195,12 @@ class AdminBarChart extends StatelessWidget {
   Widget build(BuildContext context) {
     if (data.isEmpty) {
       return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 24),
-        child: Text(
-          'No data available yet',
-          style: TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+        padding: EdgeInsets.symmetric(vertical: 28),
+        child: Center(
+          child: Text(
+            'No data available yet',
+            style: TextStyle(fontSize: 12.5, color: AdminColors.textMuted),
+          ),
         ),
       );
     }
@@ -183,6 +209,7 @@ class AdminBarChart extends StatelessWidget {
       ..sort((a, b) => b.value.compareTo(a.value));
     final displayed = entries.take(maxBars).toList();
     final max = displayed.first.value == 0 ? 1 : displayed.first.value;
+    final palette = colors ?? const <Color>[];
 
     return Column(
       children: [
@@ -190,40 +217,66 @@ class AdminBarChart extends StatelessWidget {
           Row(
             children: [
               SizedBox(
-                width: 110,
-                child: Text(
-                  entry.key,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, color: Color(0xFF475569)),
+                width: 108,
+                child: Tooltip(
+                  message: entry.key,
+                  child: Text(
+                    entry.key,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AdminColors.textSecondary,
+                    ),
+                  ),
                 ),
               ),
+              const SizedBox(width: 12),
               Expanded(
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
-                  child: LinearProgressIndicator(
-                    value: entry.value / max,
-                    minHeight: 12,
-                    backgroundColor: const Color(0xFFEEF2F7),
-                    valueColor: AlwaysStoppedAnimation<Color>(color),
+                  borderRadius: BorderRadius.circular(8),
+                  child: Container(
+                    height: 14,
+                    color: AdminColors.lightGrey,
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final index = displayed.indexOf(entry);
+                          final barColor = palette.isEmpty
+                              ? color
+                              : palette[index % palette.length];
+                          final barWidth =
+                              constraints.maxWidth * (entry.value / max);
+                          return Container(
+                            width: barWidth < 2 && entry.value > 0 ? 2 : barWidth,
+                            height: 14,
+                            decoration: BoxDecoration(
+                              color: barColor,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
                   ),
                 ),
               ),
               const SizedBox(width: 10),
               SizedBox(
-                width: 36,
+                width: 38,
                 child: Text(
                   '${entry.value}$unit',
                   textAlign: TextAlign.right,
                   style: const TextStyle(
                     fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF334155),
+                    fontWeight: FontWeight.w700,
+                    color: AdminColors.navy,
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
         ],
       ],
     );

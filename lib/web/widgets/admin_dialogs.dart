@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/admin_theme.dart';
+
 class AdminConfirmResult {
   final bool confirmed;
   final String reason;
@@ -65,8 +67,8 @@ Future<AdminConfirmResult?> showAdminConfirmDialog({
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: destructive
-                  ? const Color(0xFFDC2626)
-                  : const Color(0xFF2563EB),
+                  ? AdminColors.danger
+                  : AdminColors.blue,
               foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),

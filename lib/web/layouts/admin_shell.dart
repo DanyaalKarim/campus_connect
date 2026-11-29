@@ -8,6 +8,7 @@ import '../screens/admin/announcements_screen.dart';
 import '../screens/admin/dashboard_screen.dart';
 import '../screens/admin/events_screen.dart';
 import '../screens/admin/users_screen.dart';
+import '../theme/admin_theme.dart';
 import '../widgets/admin_dialogs.dart';
 
 /// Responsive shared layout: fixed sidebar on wide screens, drawer on narrow.
@@ -77,6 +78,8 @@ class _AdminShellState extends State<AdminShell> {
     if (Navigator.of(context).canPop()) Navigator.of(context).pop();
   }
 
+  /// Real logout: confirmation → Firebase Auth sign-out via the existing
+  /// AuthProvider → state cleared → WebApp guard returns to the login screen.
   Future<void> _logout() async {
     final result = await showAdminConfirmDialog(
       context: context,
@@ -108,7 +111,7 @@ class _AdminShellState extends State<AdminShell> {
 
     return Scaffold(
       key: _scaffoldKey,
-      backgroundColor: const Color(0xFFF6F8FB),
+      backgroundColor: AdminColors.background,
       drawer: isDesktop ? null : Drawer(child: sidebar),
       body: SafeArea(
         child: Row(
@@ -122,10 +125,12 @@ class _AdminShellState extends State<AdminShell> {
                   _AdminTopBar(
                     title: _items[_selectedIndex].label,
                     userName: auth.getUserName(),
+                    pendingCount: admin.stats.pendingEvents,
                     onMenu: isDesktop
                         ? null
                         : () => _scaffoldKey.currentState?.openDrawer(),
                     onRefresh: admin.refresh,
+                    onOpenApprovals: () => _select(1),
                   ),
                   Expanded(
                     child: AnimatedSwitcher(
@@ -168,22 +173,25 @@ class _AdminSidebar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: const Color(0xFF17233A),
+      decoration: const BoxDecoration(
+        color: AdminColors.surface,
+        border: Border(right: BorderSide(color: AdminColors.sidebarBorder)),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+            padding: const EdgeInsets.fromLTRB(18, 22, 18, 16),
             child: Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.all(9),
+                  padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF2563EB),
-                    borderRadius: BorderRadius.circular(11),
+                    color: AdminColors.blue,
+                    borderRadius: BorderRadius.circular(13),
                   ),
                   child: const Icon(Icons.school_rounded,
-                      color: Colors.white, size: 20),
+                      color: Colors.white, size: 21),
                 ),
                 const SizedBox(width: 12),
                 const Expanded(
@@ -193,16 +201,19 @@ class _AdminSidebar extends StatelessWidget {
                       Text(
                         'CampusConnect',
                         style: TextStyle(
-                          color: Colors.white,
+                          color: AdminColors.navy,
                           fontSize: 15,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
+                      SizedBox(height: 2),
                       Text(
-                        'Admin Console',
+                        'ADMIN CONSOLE',
                         style: TextStyle(
-                          color: Color(0xFF94A3B8),
-                          fontSize: 11,
+                          color: AdminColors.blue,
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.1,
                         ),
                       ),
                     ],
@@ -211,8 +222,82 @@ class _AdminSidebar extends StatelessWidget {
               ],
             ),
           ),
-          const Divider(height: 1, color: Color(0xFF2B3A52)),
-          const SizedBox(height: 12),
+
+          // Admin profile section.
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AdminColors.blueSoft,
+                borderRadius: BorderRadius.circular(AdminRadii.medium),
+              ),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 18,
+                    backgroundColor: AdminColors.blue,
+                    child: Text(
+                      userName.trim().isEmpty ? 'A' : userName.trim()[0].toUpperCase(),
+                      style: const TextStyle(
+                          color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          userName.isEmpty ? 'Administrator' : userName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AdminColors.navy,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Administrator',
+                          style: const TextStyle(
+                              color: AdminColors.blue,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600),
+                        ),
+                        if (userEmail.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            userEmail,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                color: AdminColors.textMuted, fontSize: 9.5),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 18),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Text(
+              'MENU',
+              style: TextStyle(
+                fontSize: 9.5,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1.2,
+                color: AdminColors.textMuted,
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+
           Expanded(
             child: ListView.builder(
               padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -225,16 +310,18 @@ class _AdminSidebar extends StatelessWidget {
                   child: Material(
                     color: Colors.transparent,
                     child: InkWell(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(AdminRadii.small),
+                      hoverColor: AdminColors.sidebarHover,
                       onTap: () => onSelect(index),
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 11),
+                            horizontal: 12, vertical: 12),
                         decoration: BoxDecoration(
                           color: selected
-                              ? const Color(0xFF2563EB)
+                              ? AdminColors.blueSoft
                               : Colors.transparent,
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius:
+                              BorderRadius.circular(AdminRadii.small),
                         ),
                         child: Row(
                           children: [
@@ -242,8 +329,8 @@ class _AdminSidebar extends StatelessWidget {
                               item.icon,
                               size: 19,
                               color: selected
-                                  ? Colors.white
-                                  : const Color(0xFF94A3B8),
+                                  ? AdminColors.blue
+                                  : AdminColors.textSecondary,
                             ),
                             const SizedBox(width: 12),
                             Expanded(
@@ -255,8 +342,8 @@ class _AdminSidebar extends StatelessWidget {
                                       ? FontWeight.w700
                                       : FontWeight.w500,
                                   color: selected
-                                      ? Colors.white
-                                      : const Color(0xFFCBD5E1),
+                                      ? AdminColors.blue
+                                      : AdminColors.textSecondary,
                                 ),
                               ),
                             ),
@@ -266,19 +353,15 @@ class _AdminSidebar extends StatelessWidget {
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 7, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: selected
-                                      ? Colors.white
-                                      : const Color(0xFFF59E0B),
+                                  color: AdminColors.orange,
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: Text(
                                   '$pendingCount',
-                                  style: TextStyle(
+                                  style: const TextStyle(
                                     fontSize: 10,
                                     fontWeight: FontWeight.w700,
-                                    color: selected
-                                        ? const Color(0xFF2563EB)
-                                        : Colors.white,
+                                    color: Colors.white,
                                   ),
                                 ),
                               ),
@@ -291,53 +374,41 @@ class _AdminSidebar extends StatelessWidget {
               },
             ),
           ),
-          const Divider(height: 1, color: Color(0xFF2B3A52)),
+
+          const Divider(height: 1, color: AdminColors.lightGrey),
+
+          // Clearly visible, labelled logout option.
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 12, 16),
-            child: Row(
-              children: [
-                CircleAvatar(
-                  radius: 17,
-                  backgroundColor: const Color(0xFF334155),
-                  child: Text(
-                    userName.isEmpty
-                        ? 'A'
-                        : userName.trim()[0].toUpperCase(),
-                    style: const TextStyle(
-                        color: Colors.white, fontSize: 13),
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 16),
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(AdminRadii.small),
+                onTap: onLogout,
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                  decoration: BoxDecoration(
+                    color: AdminColors.pinkSoft,
+                    borderRadius: BorderRadius.circular(AdminRadii.small),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  child: const Row(
                     children: [
+                      Icon(Icons.logout_rounded,
+                          size: 19, color: AdminColors.pink),
+                      SizedBox(width: 12),
                       Text(
-                        userName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600),
-                      ),
-                      Text(
-                        userEmail,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            color: Color(0xFF94A3B8), fontSize: 10),
+                        'Logout',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: AdminColors.pink,
+                        ),
                       ),
                     ],
                   ),
                 ),
-                IconButton(
-                  onPressed: onLogout,
-                  tooltip: 'Logout',
-                  icon: const Icon(Icons.logout_rounded,
-                      size: 18, color: Color(0xFF94A3B8)),
-                ),
-              ],
+              ),
             ),
           ),
         ],
@@ -349,73 +420,130 @@ class _AdminSidebar extends StatelessWidget {
 class _AdminTopBar extends StatelessWidget {
   final String title;
   final String userName;
+  final int pendingCount;
   final VoidCallback? onMenu;
   final Future<void> Function() onRefresh;
+  final VoidCallback onOpenApprovals;
 
   const _AdminTopBar({
     required this.title,
     required this.userName,
+    required this.pendingCount,
     required this.onMenu,
     required this.onRefresh,
+    required this.onOpenApprovals,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 64,
-      padding: const EdgeInsets.symmetric(horizontal: 20),
+      height: 66,
+      padding: const EdgeInsets.symmetric(horizontal: 22),
       decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(bottom: BorderSide(color: Color(0xFFE6EAF0))),
+        color: AdminColors.surface,
+        border: Border(bottom: BorderSide(color: AdminColors.border)),
       ),
       child: Row(
         children: [
           if (onMenu != null)
             IconButton(
               onPressed: onMenu,
-              icon: const Icon(Icons.menu_rounded),
+              icon: const Icon(Icons.menu_rounded, color: AdminColors.navy),
             ),
-          Text(
-            title,
-            style: const TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFF17233A),
+          RichText(
+            text: TextSpan(
+              style: const TextStyle(
+                fontSize: 13.5,
+                color: AdminColors.textMuted,
+              ),
+              children: [
+                const TextSpan(text: 'Admin'),
+                const TextSpan(text: '  /  '),
+                TextSpan(
+                  text: title,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: AdminColors.navy,
+                  ),
+                ),
+              ],
             ),
           ),
           const Spacer(),
+
+          // Functional notification: jumps to pending approvals.
+          Stack(
+            children: [
+              IconButton(
+                onPressed: onOpenApprovals,
+                tooltip: 'Pending approvals',
+                icon: const Icon(Icons.notifications_none_rounded,
+                    size: 21, color: AdminColors.textSecondary),
+              ),
+              if (pendingCount > 0)
+                Positioned(
+                  right: 6,
+                  top: 6,
+                  child: Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: const BoxDecoration(
+                      color: AdminColors.orange,
+                      shape: BoxShape.circle,
+                    ),
+                    constraints: const BoxConstraints(
+                        minWidth: 16, minHeight: 16),
+                    child: Text(
+                      '$pendingCount',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                          fontSize: 9,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white),
+                    ),
+                  ),
+                ),
+            ],
+          ),
           IconButton(
             onPressed: onRefresh,
             tooltip: 'Refresh data',
             icon: const Icon(Icons.refresh_rounded,
-                size: 20, color: Color(0xFF64748B)),
+                size: 20, color: AdminColors.textSecondary),
           ),
           const SizedBox(width: 8),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
-              color: const Color(0xFFEEF2F7),
-              borderRadius: BorderRadius.circular(20),
+              color: AdminColors.blueSoft,
+              borderRadius: BorderRadius.circular(22),
             ),
             child: Row(
               children: [
-                const CircleAvatar(
-                  radius: 11,
-                  backgroundColor: Color(0xFF2563EB),
-                  child: Icon(Icons.admin_panel_settings_outlined,
-                      size: 13, color: Colors.white),
-                ),
-                const SizedBox(width: 7),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 150),
+                CircleAvatar(
+                  radius: 13,
+                  backgroundColor: AdminColors.blue,
                   child: Text(
-                    userName,
+                    userName.trim().isEmpty
+                        ? 'A'
+                        : userName.trim()[0].toUpperCase(),
+                    style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 140),
+                  child: Text(
+                    userName.isEmpty ? 'Admin' : userName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF334155)),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: AdminColors.navy,
+                    ),
                   ),
                 ),
               ],

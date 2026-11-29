@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/admin_provider.dart';
+import '../../theme/admin_theme.dart';
 import '../../widgets/admin_charts.dart';
 import '../../widgets/admin_error_banner.dart';
 import '../../widgets/admin_panel.dart';
@@ -18,38 +19,30 @@ class AdminAnalyticsScreen extends StatelessWidget {
     final width = MediaQuery.of(context).size.width;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(AdminSpacing.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Platform analytics',
-            style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-                color: Color(0xFF17233A)),
+          const AdminPageHeader(
+            title: 'Analytics',
+            subtitle: 'Real-time figures from users, events, registrations and attendance',
           ),
-          const SizedBox(height: 4),
-          const Text(
-            'Real-time figures from users, events, registrations and attendance.',
-            style: TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
-          ),
-          const SizedBox(height: 18),
           if (admin.errorMessage != null)
             Padding(
-              padding: const EdgeInsets.only(bottom: 16),
+              padding: const EdgeInsets.only(top: 16),
               child: AdminErrorBanner(
                 message: admin.errorMessage!,
                 onDismiss: admin.clearError,
               ),
             ),
+          const SizedBox(height: 20),
           LayoutBuilder(
             builder: (context, constraints) {
               final cardWidth = width < 640
                   ? constraints.maxWidth
-                  : width < 1200
+                  : width < 1100
                       ? (constraints.maxWidth - 16) / 2
-                      : (constraints.maxWidth - 48) / 4;
+                      : (constraints.maxWidth - 32) / 3;
               return Wrap(
                 spacing: 16,
                 runSpacing: 16,
@@ -57,19 +50,56 @@ class AdminAnalyticsScreen extends StatelessWidget {
                   SizedBox(
                     width: cardWidth,
                     child: AdminStatCard(
-                      label: 'Students',
-                      value: '${stats.students}',
-                      icon: Icons.school_outlined,
-                      color: const Color(0xFF2563EB),
+                      label: 'Total users',
+                      value: '${stats.totalUsers}',
+                      subtitle: '${stats.activeUsers} active',
+                      icon: Icons.people_alt_outlined,
+                      color: AdminColors.blue,
+                      tint: AdminColors.blueSoft,
                     ),
                   ),
                   SizedBox(
                     width: cardWidth,
                     child: AdminStatCard(
-                      label: 'Organizers',
-                      value: '${stats.organizers}',
-                      icon: Icons.event_note_outlined,
-                      color: const Color(0xFF7C3AED),
+                      label: 'Total events',
+                      value: '${stats.totalEvents}',
+                      subtitle: '${stats.otherEvents} other status',
+                      icon: Icons.event_outlined,
+                      color: AdminColors.purple,
+                      tint: AdminColors.purpleSoft,
+                    ),
+                  ),
+                  SizedBox(
+                    width: cardWidth,
+                    child: AdminStatCard(
+                      label: 'Approved events',
+                      value: '${stats.approvedEvents}',
+                      subtitle: 'Visible to students',
+                      icon: Icons.event_available_outlined,
+                      color: AdminColors.green,
+                      tint: AdminColors.greenSoft,
+                    ),
+                  ),
+                  SizedBox(
+                    width: cardWidth,
+                    child: AdminStatCard(
+                      label: 'Pending events',
+                      value: '${stats.pendingEvents}',
+                      subtitle: 'Awaiting review',
+                      icon: Icons.pending_actions_outlined,
+                      color: AdminColors.orange,
+                      tint: AdminColors.orangeSoft,
+                    ),
+                  ),
+                  SizedBox(
+                    width: cardWidth,
+                    child: AdminStatCard(
+                      label: 'Rejected events',
+                      value: '${stats.rejectedEvents}',
+                      subtitle: 'Not published',
+                      icon: Icons.event_busy_outlined,
+                      color: AdminColors.danger,
+                      tint: AdminColors.dangerSoft,
                     ),
                   ),
                   SizedBox(
@@ -77,18 +107,10 @@ class AdminAnalyticsScreen extends StatelessWidget {
                     child: AdminStatCard(
                       label: 'Registrations',
                       value: '${stats.totalRegistrations}',
+                      subtitle: '${stats.formattedAttendanceRate} attendance',
                       icon: Icons.app_registration_outlined,
-                      color: const Color(0xFF059669),
-                    ),
-                  ),
-                  SizedBox(
-                    width: cardWidth,
-                    child: AdminStatCard(
-                      label: 'Attendance rate',
-                      value: stats.formattedAttendanceRate,
-                      subtitle: '${stats.presentAttendance} present',
-                      icon: Icons.fact_check_outlined,
-                      color: const Color(0xFFF59E0B),
+                      color: AdminColors.pink,
+                      tint: AdminColors.pinkSoft,
                     ),
                   ),
                 ],
@@ -112,28 +134,21 @@ class AdminAnalyticsScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           const AdminPanelHeader(
-                            title: 'Events by status',
-                            subtitle: 'Approval pipeline overview',
+                            title: 'Event approval distribution',
+                            subtitle: 'Approved, pending and rejected events',
                           ),
                           const SizedBox(height: 18),
                           AdminDonutChart(
-                            labels: const [
-                              'Approved',
-                              'Pending',
-                              'Rejected',
-                              'Other',
-                            ],
+                            labels: const ['Approved', 'Pending', 'Rejected'],
                             values: [
                               stats.approvedEvents,
                               stats.pendingEvents,
                               stats.rejectedEvents,
-                              stats.otherEvents,
                             ],
                             colors: const [
-                              Color(0xFF16A34A),
-                              Color(0xFFF59E0B),
-                              Color(0xFFDC2626),
-                              Color(0xFF94A3B8),
+                              AdminColors.green,
+                              AdminColors.orange,
+                              AdminColors.danger,
                             ],
                             centerLabel: 'events',
                           ),
@@ -148,11 +163,90 @@ class AdminAnalyticsScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           const AdminPanelHeader(
+                            title: 'User distribution',
+                            subtitle: 'Roles across the platform',
+                          ),
+                          const SizedBox(height: 18),
+                          AdminDonutChart(
+                            labels: const ['Students', 'Organizers', 'Admins'],
+                            values: [
+                              stats.students,
+                              stats.organizers,
+                              stats.admins,
+                            ],
+                            colors: const [
+                              AdminColors.blue,
+                              AdminColors.purple,
+                              AdminColors.pink,
+                            ],
+                            centerLabel: 'users',
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 20),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final panelWidth = width < 1000
+                  ? constraints.maxWidth
+                  : (constraints.maxWidth - 20) / 2;
+              return Wrap(
+                spacing: 20,
+                runSpacing: 20,
+                children: [
+                  SizedBox(
+                    width: panelWidth,
+                    child: AdminPanel(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const AdminPanelHeader(
                             title: 'Events by category',
-                            subtitle: 'Top categories',
+                            subtitle: 'Top categories from event records',
                           ),
                           const SizedBox(height: 20),
-                          AdminBarChart(data: stats.eventsByCategory),
+                          AdminBarChart(
+                            data: stats.eventsByCategory,
+                            colors: const [
+                              AdminColors.blue,
+                              AdminColors.purple,
+                              AdminColors.orange,
+                              AdminColors.green,
+                              AdminColors.pink,
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  SizedBox(
+                    width: panelWidth,
+                    child: AdminPanel(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const AdminPanelHeader(
+                            title: 'Registration & attendance',
+                            subtitle: 'Recorded check-ins against registrations',
+                          ),
+                          const SizedBox(height: 20),
+                          AdminBarChart(
+                            data: {
+                              'Registrations': stats.totalRegistrations,
+                              'Attendance records': stats.totalAttendance,
+                              'Present': stats.presentAttendance,
+                            },
+                            colors: const [
+                              AdminColors.blue,
+                              AdminColors.purple,
+                              AdminColors.green,
+                            ],
+                          ),
                         ],
                       ),
                     ),
@@ -163,6 +257,7 @@ class AdminAnalyticsScreen extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           AdminPanel(
+            accent: AdminColors.green,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -179,9 +274,9 @@ class AdminAnalyticsScreen extends StatelessWidget {
                         child: LinearProgressIndicator(
                           value: stats.attendanceRate,
                           minHeight: 14,
-                          backgroundColor: const Color(0xFFEEF2F7),
+                          backgroundColor: AdminColors.lightGrey,
                           valueColor: const AlwaysStoppedAnimation<Color>(
-                              Color(0xFF16A34A)),
+                              AdminColors.green),
                         ),
                       ),
                     ),
@@ -191,7 +286,7 @@ class AdminAnalyticsScreen extends StatelessWidget {
                       style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF334155)),
+                          color: AdminColors.navy),
                     ),
                   ],
                 ),
@@ -199,7 +294,7 @@ class AdminAnalyticsScreen extends StatelessWidget {
                 Text(
                   '${stats.presentAttendance} present out of ${stats.totalAttendance} attendance records and ${stats.totalRegistrations} registrations.',
                   style: const TextStyle(
-                      fontSize: 12, color: Color(0xFF94A3B8)),
+                      fontSize: 12, color: AdminColors.textMuted),
                 ),
               ],
             ),

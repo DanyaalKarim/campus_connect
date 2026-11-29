@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../models/admin_user.dart';
 import '../../providers/admin_provider.dart';
+import '../../theme/admin_theme.dart';
 import '../../widgets/admin_dialogs.dart';
 import '../../widgets/admin_empty_state.dart';
 import '../../widgets/admin_error_banner.dart';
@@ -49,47 +50,92 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
     return Column(
       children: [
         Container(
-          padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
-          child: AdminPanel(
-            padding: const EdgeInsets.all(14),
-            child: Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                SizedBox(
-                  width: 280,
-                  child: TextField(
-                    controller: _searchController,
-                    onChanged: (_) => setState(() {}),
-                    decoration: InputDecoration(
-                      hintText: 'Search name, email or student ID',
-                      prefixIcon: const Icon(Icons.search, size: 18),
-                      isDense: true,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
+          padding: const EdgeInsets.fromLTRB(
+              AdminSpacing.lg, AdminSpacing.lg, AdminSpacing.lg, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const AdminPageHeader(
+                title: 'User management',
+                subtitle: 'Manage roles and account status',
+              ),
+              const SizedBox(height: 16),
+              AdminPanel(
+                padding: const EdgeInsets.all(14),
+                child: Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    SizedBox(
+                      width: 280,
+                      child: TextField(
+                        controller: _searchController,
+                        onChanged: (_) => setState(() {}),
+                        decoration: InputDecoration(
+                          hintText: 'Search name, email or student ID',
+                          prefixIcon: const Icon(Icons.search,
+                              size: 18, color: AdminColors.textMuted),
+                          filled: true,
+                          fillColor: AdminColors.background,
+                          isDense: true,
+                          border: OutlineInputBorder(
+                            borderRadius:
+                                BorderRadius.circular(AdminRadii.small),
+                            borderSide:
+                                const BorderSide(color: AdminColors.border),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius:
+                                BorderRadius.circular(AdminRadii.small),
+                            borderSide:
+                                const BorderSide(color: AdminColors.border),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius:
+                                BorderRadius.circular(AdminRadii.small),
+                            borderSide:
+                                const BorderSide(color: AdminColors.blue),
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    for (final role in _roles)
-                      ChoiceChip(
-                        label: Text(role == 'all' ? 'All' : role),
-                        selected: _roleFilter == role,
-                        onSelected: (_) => setState(() => _roleFilter = role),
-                      ),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        for (final role in _roles)
+                          ChoiceChip(
+                            label: Text(
+                              role == 'all' ? 'All' : role[0].toUpperCase() + role.substring(1),
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: _roleFilter == role
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                color: _roleFilter == role
+                                    ? AdminColors.blue
+                                    : AdminColors.textSecondary,
+                              ),
+                            ),
+                            showCheckmark: false,
+                            selected: _roleFilter == role,
+                            selectedColor: AdminColors.blueSoft,
+                            backgroundColor: AdminColors.background,
+                            side: const BorderSide(color: AdminColors.border),
+                            onSelected: (_) =>
+                                setState(() => _roleFilter = role),
+                          ),
+                      ],
+                    ),
                   ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
         Expanded(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(AdminSpacing.lg),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -98,20 +144,30 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                   padding: const EdgeInsets.all(12),
                   margin: const EdgeInsets.only(bottom: 14),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFEFF6FF),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: const Color(0xFFBFDBFE)),
+                    color: AdminColors.blueSoft,
+                    borderRadius: BorderRadius.circular(AdminRadii.small),
+                    border: Border.all(color: AdminColors.blue.withValues(alpha: 0.25)),
                   ),
-                  child: const Text(
-                    'Blocking updates the users.isActive Firestore field; it '
-                    'does not disable the Firebase Auth session. Disabling '
-                    'sign-in requires an Admin SDK / Cloud Function and '
-                    'updated Firestore rules. Your rules must also grant '
-                    'admins write access to these fields.',
-                    style: TextStyle(
-                        fontSize: 11.5,
-                        color: Color(0xFF1E40AF),
-                        height: 1.5),
+                  child: const Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(Icons.info_outline,
+                          size: 17, color: AdminColors.blue),
+                      SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Blocking updates the users.isActive Firestore field; it '
+                          'does not disable the Firebase Auth session. Disabling '
+                          'sign-in requires an Admin SDK / Cloud Function and '
+                          'updated Firestore rules. Your rules must also grant '
+                          'admins write access to these fields.',
+                          style: TextStyle(
+                              fontSize: 11.5,
+                              color: AdminColors.navy,
+                              height: 1.5),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 if (admin.errorMessage != null)
@@ -125,7 +181,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                 Text(
                   '${users.length} user(s)',
                   style: const TextStyle(
-                      fontSize: 12, color: Color(0xFF94A3B8)),
+                      fontSize: 12, color: AdminColors.textMuted),
                 ),
                 const SizedBox(height: 12),
                 if (users.isEmpty)
@@ -227,12 +283,34 @@ class _UserRow extends StatelessWidget {
     required this.onRoleChanged,
   });
 
+  Color get _avatarTint {
+    switch (user.role) {
+      case 'admin':
+        return AdminColors.purpleSoft;
+      case 'organizer':
+        return AdminColors.pinkSoft;
+      default:
+        return AdminColors.blueSoft;
+    }
+  }
+
+  Color get _avatarColor {
+    switch (user.role) {
+      case 'admin':
+        return AdminColors.purple;
+      case 'organizer':
+        return AdminColors.pink;
+      default:
+        return AdminColors.blue;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: Color(0xFFF1F5F9))),
+        border: Border(bottom: BorderSide(color: AdminColors.lightGrey)),
       ),
       child: Wrap(
         alignment: WrapAlignment.spaceBetween,
@@ -246,13 +324,13 @@ class _UserRow extends StatelessWidget {
               children: [
                 CircleAvatar(
                   radius: 18,
-                  backgroundColor: const Color(0xFFEEF2F7),
+                  backgroundColor: _avatarTint,
                   child: Text(
                     user.initials,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF475569)),
+                        color: _avatarColor),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -268,7 +346,9 @@ class _UserRow extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                  fontSize: 13, fontWeight: FontWeight.w700),
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: AdminColors.navy),
                             ),
                           ),
                           if (isSelf) ...[
@@ -284,7 +364,7 @@ class _UserRow extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                            fontSize: 11, color: Color(0xFF94A3B8)),
+                            fontSize: 11, color: AdminColors.textMuted),
                       ),
                     ],
                   ),
@@ -294,9 +374,21 @@ class _UserRow extends StatelessWidget {
           ),
           SizedBox(
             width: 130,
-            child: Text(
-              user.studentId.isEmpty ? '—' : user.studentId,
-              style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('ID',
+                    style: TextStyle(
+                        fontSize: 9,
+                        fontWeight: FontWeight.w700,
+                        color: AdminColors.textMuted)),
+                const SizedBox(height: 3),
+                Text(
+                  user.studentId.isEmpty ? '—' : user.studentId,
+                  style: const TextStyle(
+                      fontSize: 12, color: AdminColors.textSecondary),
+                ),
+              ],
             ),
           ),
           SizedBox(
@@ -307,12 +399,18 @@ class _UserRow extends StatelessWidget {
                   ? user.role
                   : 'student',
               isDense: true,
-              decoration: const InputDecoration(
-                  isDense: true, contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8)),
+              decoration: InputDecoration(
+                isDense: true,
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AdminRadii.small),
+                  borderSide: const BorderSide(color: AdminColors.border),
+                ),
+              ),
               items: const [
                 DropdownMenuItem(value: 'student', child: Text('Student')),
-                DropdownMenuItem(
-                    value: 'organizer', child: Text('Organizer')),
+                DropdownMenuItem(value: 'organizer', child: Text('Organizer')),
                 DropdownMenuItem(value: 'admin', child: Text('Admin')),
               ],
               onChanged: (isActing || isSelf)
@@ -326,7 +424,9 @@ class _UserRow extends StatelessWidget {
             width: 100,
             child: AdminStatusBadge(
               label: user.isActive ? 'Active' : 'Blocked',
-              tone: user.isActive ? AdminBadgeTone.success : AdminBadgeTone.danger,
+              tone: user.isActive
+                  ? AdminBadgeTone.success
+                  : AdminBadgeTone.danger,
             ),
           ),
           SizedBox(
@@ -335,13 +435,12 @@ class _UserRow extends StatelessWidget {
               onPressed: (isActing || isSelf) ? null : onToggleActive,
               style: OutlinedButton.styleFrom(
                 minimumSize: const Size(0, 34),
-                foregroundColor: user.isActive
-                    ? const Color(0xFFDC2626)
-                    : const Color(0xFF16A34A),
+                foregroundColor:
+                    user.isActive ? AdminColors.danger : AdminColors.green,
                 side: BorderSide(
                     color: user.isActive
-                        ? const Color(0xFFFCA5A5)
-                        : const Color(0xFF86EFAC)),
+                        ? AdminColors.danger.withValues(alpha: 0.4)
+                        : AdminColors.green.withValues(alpha: 0.5)),
                 textStyle: const TextStyle(fontSize: 11.5),
               ),
               child: Text(user.isActive ? 'Block' : 'Unblock'),
@@ -351,7 +450,7 @@ class _UserRow extends StatelessWidget {
             width: 90,
             child: Text(
               user.formattedCreatedAt,
-              style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+              style: const TextStyle(fontSize: 11, color: AdminColors.textMuted),
             ),
           ),
         ],

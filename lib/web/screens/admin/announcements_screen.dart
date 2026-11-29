@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../models/announcement_model.dart';
 import '../../providers/admin_provider.dart';
+import '../../theme/admin_theme.dart';
 import '../../widgets/admin_dialogs.dart';
 import '../../widgets/admin_empty_state.dart';
 import '../../widgets/admin_error_banner.dart';
@@ -77,7 +78,8 @@ class AdminAnnouncementsScreen extends StatelessWidget {
     return Column(
       children: [
         Container(
-          padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+          padding: const EdgeInsets.fromLTRB(
+              AdminSpacing.lg, AdminSpacing.lg, AdminSpacing.lg, 0),
           child: AdminPanel(
             child: Row(
               children: [
@@ -90,27 +92,30 @@ class AdminAnnouncementsScreen extends StatelessWidget {
                         style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
-                            color: Color(0xFF17233A)),
+                            color: AdminColors.navy),
                       ),
                       SizedBox(height: 4),
                       Text(
-                        'Visible to every user in the mobile app',
+                        'University-wide updates visible to every user in the mobile app',
                         style: TextStyle(
-                            fontSize: 12, color: Color(0xFF94A3B8)),
+                            fontSize: 12, color: AdminColors.textMuted),
                       ),
                     ],
                   ),
                 ),
                 ElevatedButton.icon(
-                  onPressed: admin.isActing
-                      ? null
-                      : () => _openForm(context),
+                  onPressed: admin.isActing ? null : () => _openForm(context),
                   icon: const Icon(Icons.add, size: 17),
                   label: const Text('New announcement'),
                   style: ElevatedButton.styleFrom(
                     minimumSize: const Size(0, 42),
-                    backgroundColor: const Color(0xFF2563EB),
-                    textStyle: const TextStyle(fontSize: 12.5),
+                    backgroundColor: AdminColors.blue,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AdminRadii.small),
+                    ),
+                    textStyle: const TextStyle(
+                        fontSize: 12.5, fontWeight: FontWeight.w600),
                   ),
                 ),
               ],
@@ -119,7 +124,7 @@ class AdminAnnouncementsScreen extends StatelessWidget {
         ),
         Expanded(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(AdminSpacing.lg),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -141,6 +146,10 @@ class AdminAnnouncementsScreen extends StatelessWidget {
                         onPressed: () => _openForm(context),
                         icon: const Icon(Icons.add, size: 16),
                         label: const Text('New announcement'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AdminColors.blue,
+                          foregroundColor: Colors.white,
+                        ),
                       ),
                     ),
                   )
@@ -149,6 +158,7 @@ class AdminAnnouncementsScreen extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.only(bottom: 12),
                       child: AdminPanel(
+                        accent: _priorityColor(announcement.priority),
                         padding: const EdgeInsets.all(16),
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -156,11 +166,13 @@ class AdminAnnouncementsScreen extends StatelessWidget {
                             Container(
                               padding: const EdgeInsets.all(10),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFEFF6FF),
-                                borderRadius: BorderRadius.circular(10),
+                                color: _priorityTint(announcement.priority),
+                                borderRadius:
+                                    BorderRadius.circular(AdminRadii.small),
                               ),
-                              child: const Icon(Icons.campaign_outlined,
-                                  size: 19, color: Color(0xFF2563EB)),
+                              child: Icon(Icons.campaign_outlined,
+                                  size: 19,
+                                  color: _priorityColor(announcement.priority)),
                             ),
                             const SizedBox(width: 14),
                             Expanded(
@@ -177,7 +189,7 @@ class AdminAnnouncementsScreen extends StatelessWidget {
                                         style: const TextStyle(
                                             fontSize: 14,
                                             fontWeight: FontWeight.w700,
-                                            color: Color(0xFF17233A)),
+                                            color: AdminColors.navy),
                                       ),
                                       AdminStatusBadge.priority(
                                           announcement.priority),
@@ -189,19 +201,21 @@ class AdminAnnouncementsScreen extends StatelessWidget {
                                     style: const TextStyle(
                                         fontSize: 12.5,
                                         height: 1.5,
-                                        color: Color(0xFF475569)),
+                                        color: AdminColors.textSecondary),
                                   ),
                                   const SizedBox(height: 8),
                                   Text(
                                     '${announcement.createdByName.isEmpty ? 'Admin' : announcement.createdByName} · ${announcement.timeAgo}',
                                     style: const TextStyle(
                                         fontSize: 11,
-                                        color: Color(0xFF94A3B8)),
+                                        color: AdminColors.textMuted),
                                   ),
                                 ],
                               ),
                             ),
                             PopupMenuButton<String>(
+                              icon: const Icon(Icons.more_vert,
+                                  color: AdminColors.textMuted),
                               onSelected: (value) {
                                 if (value == 'edit') {
                                   _openForm(context,
@@ -212,11 +226,9 @@ class AdminAnnouncementsScreen extends StatelessWidget {
                               },
                               itemBuilder: (_) => const [
                                 PopupMenuItem(
-                                    value: 'edit',
-                                    child: Text('Edit')),
+                                    value: 'edit', child: Text('Edit')),
                                 PopupMenuItem(
-                                    value: 'delete',
-                                    child: Text('Delete')),
+                                    value: 'delete', child: Text('Delete')),
                               ],
                             ),
                           ],
@@ -229,6 +241,28 @@ class AdminAnnouncementsScreen extends StatelessWidget {
         ),
       ],
     );
+  }
+
+  Color _priorityColor(String priority) {
+    switch (priority.toLowerCase()) {
+      case 'high':
+        return AdminColors.danger;
+      case 'medium':
+        return AdminColors.orange;
+      default:
+        return AdminColors.blue;
+    }
+  }
+
+  Color _priorityTint(String priority) {
+    switch (priority.toLowerCase()) {
+      case 'high':
+        return AdminColors.dangerSoft;
+      case 'medium':
+        return AdminColors.orangeSoft;
+      default:
+        return AdminColors.blueSoft;
+    }
   }
 }
 
@@ -289,8 +323,13 @@ class _AnnouncementFormDialogState extends State<_AnnouncementFormDialog> {
   Widget build(BuildContext context) {
     final isEditing = widget.announcement != null;
     return AlertDialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      title: Text(isEditing ? 'Edit announcement' : 'New announcement'),
+      shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AdminRadii.large)),
+      title: Text(
+        isEditing ? 'Edit announcement' : 'New announcement',
+        style: const TextStyle(
+            fontSize: 17, fontWeight: FontWeight.w700, color: AdminColors.navy),
+      ),
       content: SizedBox(
         width: 460,
         child: Form(
@@ -338,6 +377,10 @@ class _AnnouncementFormDialogState extends State<_AnnouncementFormDialog> {
         ),
         ElevatedButton(
           onPressed: _submit,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AdminColors.blue,
+            foregroundColor: Colors.white,
+          ),
           child: Text(isEditing ? 'Save changes' : 'Publish'),
         ),
       ],

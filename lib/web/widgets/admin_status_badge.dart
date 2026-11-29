@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/admin_theme.dart';
+
 /// Small coloured badge for event status, priority and user roles.
 class AdminStatusBadge extends StatelessWidget {
   final String label;
@@ -34,14 +36,31 @@ class AdminStatusBadge extends StatelessWidget {
   factory AdminStatusBadge.priority(String priority) {
     switch (priority.toLowerCase()) {
       case 'high':
-        return const AdminStatusBadge(label: 'High', tone: AdminBadgeTone.danger);
+        return const AdminStatusBadge(
+            label: 'High', tone: AdminBadgeTone.danger);
       case 'medium':
-        return const AdminStatusBadge(label: 'Medium', tone: AdminBadgeTone.warning);
+        return const AdminStatusBadge(
+            label: 'Medium', tone: AdminBadgeTone.warning);
       case 'low':
         return const AdminStatusBadge(label: 'Low', tone: AdminBadgeTone.info);
       default:
         return AdminStatusBadge(
             label: priority.isEmpty ? 'Normal' : _capitalize(priority));
+    }
+  }
+
+  factory AdminStatusBadge.role(String role) {
+    switch (role.toLowerCase()) {
+      case 'admin':
+        return const AdminStatusBadge(label: 'Admin', tone: AdminBadgeTone.purple);
+      case 'organizer':
+        return const AdminStatusBadge(
+            label: 'Organizer', tone: AdminBadgeTone.pink);
+      case 'student':
+        return const AdminStatusBadge(label: 'Student', tone: AdminBadgeTone.info);
+      default:
+        return AdminStatusBadge(
+            label: role.isEmpty ? 'Unknown' : _capitalize(role));
     }
   }
 
@@ -51,15 +70,26 @@ class AdminStatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = switch (tone) {
-      AdminBadgeTone.success => (fg: const Color(0xFF15803D), bg: const Color(0xFFDCFCE7)),
-      AdminBadgeTone.warning => (fg: const Color(0xFFB45309), bg: const Color(0xFFFEF3C7)),
-      AdminBadgeTone.danger => (fg: const Color(0xFFB91C1C), bg: const Color(0xFFFEE2E2)),
-      AdminBadgeTone.info => (fg: const Color(0xFF1D4ED8), bg: const Color(0xFFDBEAFE)),
-      AdminBadgeTone.neutral => (fg: const Color(0xFF475569), bg: const Color(0xFFF1F5F9)),
+      AdminBadgeTone.success => (
+          fg: AdminColors.green,
+          bg: AdminColors.greenSoft
+        ),
+      AdminBadgeTone.warning => (
+          fg: const Color(0xFFC96A00),
+          bg: AdminColors.orangeSoft
+        ),
+      AdminBadgeTone.danger => (fg: AdminColors.danger, bg: AdminColors.dangerSoft),
+      AdminBadgeTone.info => (fg: AdminColors.blue, bg: AdminColors.blueSoft),
+      AdminBadgeTone.purple => (fg: AdminColors.purple, bg: AdminColors.purpleSoft),
+      AdminBadgeTone.pink => (fg: AdminColors.pink, bg: AdminColors.pinkSoft),
+      AdminBadgeTone.neutral => (
+          fg: AdminColors.textSecondary,
+          bg: AdminColors.lightGrey
+        ),
     };
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
         color: colors.bg,
         borderRadius: BorderRadius.circular(20),
@@ -76,4 +106,12 @@ class AdminStatusBadge extends StatelessWidget {
   }
 }
 
-enum AdminBadgeTone { success, warning, danger, info, neutral }
+enum AdminBadgeTone {
+  success,
+  warning,
+  danger,
+  info,
+  purple,
+  pink,
+  neutral
+}

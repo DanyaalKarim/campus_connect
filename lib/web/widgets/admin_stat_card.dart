@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
 
+import '../theme/admin_theme.dart';
+
+/// Colourful KPI card used across the overview and analytics screens.
+/// The caller supplies the value and accent colour; no values are generated.
 class AdminStatCard extends StatelessWidget {
   final String label;
   final String value;
   final String? subtitle;
   final IconData icon;
   final Color color;
+  final Color tint;
   final VoidCallback? onTap;
 
   const AdminStatCard({
@@ -14,6 +19,7 @@ class AdminStatCard extends StatelessWidget {
     required this.value,
     required this.icon,
     required this.color,
+    this.tint = AdminColors.blueSoft,
     this.subtitle,
     this.onTap,
   });
@@ -23,16 +29,10 @@ class AdminStatCard extends StatelessWidget {
     final card = Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE6EAF0)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        color: AdminColors.surface,
+        borderRadius: BorderRadius.circular(AdminRadii.medium),
+        border: Border.all(color: AdminColors.border),
+        boxShadow: AdminShadows.card,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -41,42 +41,51 @@ class AdminStatCard extends StatelessWidget {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(9),
+                padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(10),
+                  color: tint,
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(icon, color: color, size: 20),
+                child: Icon(icon, color: color, size: 21),
               ),
               const Spacer(),
               if (onTap != null)
                 Icon(Icons.arrow_forward_ios_rounded,
-                    size: 13, color: Colors.grey.shade400),
+                    size: 14, color: color.withValues(alpha: 0.75)),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 18),
           Text(
             value,
             style: const TextStyle(
-              fontSize: 26,
+              fontSize: 28,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF17233A),
+              color: AdminColors.navy,
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 3),
           Text(
             label,
             style: const TextStyle(
               fontSize: 12.5,
-              color: Color(0xFF64748B),
+              color: AdminColors.textSecondary,
               fontWeight: FontWeight.w600,
             ),
           ),
           if (subtitle != null) ...[
-            const SizedBox(height: 6),
+            const SizedBox(height: 7),
+            Container(
+              height: 3,
+              width: 28,
+              decoration: BoxDecoration(
+                color: color,
+                borderRadius: BorderRadius.circular(3),
+              ),
+            ),
+            const SizedBox(height: 7),
             Text(
               subtitle!,
-              style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+              style: TextStyle(fontSize: 11, color: color.withValues(alpha: 0.9)),
             ),
           ],
         ],
@@ -89,7 +98,7 @@ class AdminStatCard extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AdminRadii.medium),
         child: card,
       ),
     );

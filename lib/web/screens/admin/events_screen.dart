@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../models/event_model.dart';
 import '../../providers/admin_provider.dart';
+import '../../theme/admin_theme.dart';
 import '../../widgets/admin_empty_state.dart';
 import '../../widgets/admin_error_banner.dart';
 import '../../widgets/admin_panel.dart';
@@ -34,6 +35,7 @@ class _AdminEventsScreenState extends State<AdminEventsScreen> {
   @override
   Widget build(BuildContext context) {
     final admin = context.watch<AdminProvider>();
+    final stats = admin.stats;
     final all = admin.eventsByStatus(_status);
     final query = _searchController.text.trim().toLowerCase();
     final events = query.isEmpty
@@ -48,53 +50,117 @@ class _AdminEventsScreenState extends State<AdminEventsScreen> {
     return Column(
       children: [
         Container(
-          padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
-          child: AdminPanel(
-            padding: const EdgeInsets.all(14),
-            child: Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              spacing: 12,
-              runSpacing: 12,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                SizedBox(
-                  width: 260,
-                  child: TextField(
-                    controller: _searchController,
-                    onChanged: (_) => setState(() {}),
-                    decoration: InputDecoration(
-                      hintText: 'Search events or organizers',
-                      prefixIcon: const Icon(Icons.search, size: 18),
-                      isDense: true,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
+          padding: const EdgeInsets.fromLTRB(
+              AdminSpacing.lg, AdminSpacing.lg, AdminSpacing.lg, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const AdminPageHeader(
+                title: 'Event approvals',
+                subtitle: 'Review submissions and manage publishing status',
+              ),
+              const SizedBox(height: 16),
+              AdminPanel(
+                padding: const EdgeInsets.all(14),
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  spacing: 12,
+                  runSpacing: 12,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    SizedBox(
+                      width: 280,
+                      child: TextField(
+                        controller: _searchController,
+                        onChanged: (_) => setState(() {}),
+                        decoration: InputDecoration(
+                          hintText: 'Search events or organizers',
+                          prefixIcon: const Icon(Icons.search,
+                              size: 18, color: AdminColors.textMuted),
+                          filled: true,
+                          fillColor: AdminColors.background,
+                          isDense: true,
+                          border: OutlineInputBorder(
+                            borderRadius:
+                                BorderRadius.circular(AdminRadii.small),
+                            borderSide:
+                                const BorderSide(color: AdminColors.border),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius:
+                                BorderRadius.circular(AdminRadii.small),
+                            borderSide:
+                                const BorderSide(color: AdminColors.border),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius:
+                                BorderRadius.circular(AdminRadii.small),
+                            borderSide:
+                                const BorderSide(color: AdminColors.blue),
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    for (final filter in _filters)
-                      ChoiceChip(
-                        label: Text(
-                          filter[0].toUpperCase() + filter.substring(1),
-                        ),
-                        selected: _status == filter,
-                        onSelected: (_) => setState(() => _status = filter),
-                      ),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        for (final filter in _filters)
+                          ChoiceChip(
+                            label: Text(
+                              filter[0].toUpperCase() + filter.substring(1),
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: _status == filter
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                color: _status == filter
+                                    ? AdminColors.blue
+                                    : AdminColors.textSecondary,
+                              ),
+                            ),
+                            showCheckmark: false,
+                            selected: _status == filter,
+                            selectedColor: AdminColors.blueSoft,
+                            backgroundColor: AdminColors.background,
+                            side: BorderSide(color: AdminColors.border),
+                            onSelected: (_) => setState(() => _status = filter),
+                          ),
+                      ],
+                    ),
                   ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
         Expanded(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(AdminSpacing.lg),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    _StatusCount(
+                        label: 'Pending',
+                        count: stats.pendingEvents,
+                        color: AdminColors.orange,
+                        tint: AdminColors.orangeSoft),
+                    _StatusCount(
+                        label: 'Approved',
+                        count: stats.approvedEvents,
+                        color: AdminColors.green,
+                        tint: AdminColors.greenSoft),
+                    _StatusCount(
+                        label: 'Rejected',
+                        count: stats.rejectedEvents,
+                        color: AdminColors.danger,
+                        tint: AdminColors.dangerSoft),
+                  ],
+                ),
+                const SizedBox(height: 16),
                 if (admin.errorMessage != null)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 14),
@@ -107,7 +173,7 @@ class _AdminEventsScreenState extends State<AdminEventsScreen> {
                   '${events.length} event(s)',
                   style: const TextStyle(
                     fontSize: 12,
-                    color: Color(0xFF94A3B8),
+                    color: AdminColors.textMuted,
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -149,11 +215,63 @@ class _AdminEventsScreenState extends State<AdminEventsScreen> {
   }
 }
 
+class _StatusCount extends StatelessWidget {
+  final String label;
+  final int count;
+  final Color color;
+  final Color tint;
+
+  const _StatusCount({
+    required this.label,
+    required this.count,
+    required this.color,
+    required this.tint,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: tint,
+        borderRadius: BorderRadius.circular(AdminRadii.small),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            '$count',
+            style: TextStyle(
+                fontSize: 15, fontWeight: FontWeight.w800, color: color),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: TextStyle(
+                fontSize: 11.5, fontWeight: FontWeight.w600, color: color),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _EventRow extends StatelessWidget {
   final EventModel event;
   final VoidCallback onOpen;
 
   const _EventRow({required this.event, required this.onOpen});
+
+  Color get _accent {
+    switch (event.status) {
+      case 'approved':
+        return AdminColors.green;
+      case 'rejected':
+        return AdminColors.danger;
+      default:
+        return AdminColors.orange;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -162,10 +280,15 @@ class _EventRow extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
         decoration: const BoxDecoration(
-          border: Border(bottom: BorderSide(color: Color(0xFFF1F5F9))),
+          border: Border(bottom: BorderSide(color: AdminColors.lightGrey)),
         ),
         child: Row(
           children: [
+            Container(width: 3, height: 44, decoration: BoxDecoration(
+              color: _accent,
+              borderRadius: BorderRadius.circular(3),
+            )),
+            const SizedBox(width: 12),
             AdminPosterThumb(url: event.posterUrl),
             const SizedBox(width: 14),
             Expanded(
@@ -177,15 +300,27 @@ class _EventRow extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                        fontSize: 13.5, fontWeight: FontWeight.w700),
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: AdminColors.navy),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '${event.category} · ${event.formattedDate} · ${event.organizerName}',
+                    event.description.isEmpty
+                        ? event.category
+                        : event.description,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                        fontSize: 11.5, color: Color(0xFF94A3B8)),
+                        fontSize: 11, color: AdminColors.textMuted),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${event.formattedDate} · ${event.venue} · ${event.organizerName}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        fontSize: 11, color: AdminColors.textSecondary),
                   ),
                 ],
               ),
@@ -193,7 +328,8 @@ class _EventRow extends StatelessWidget {
             const SizedBox(width: 12),
             AdminStatusBadge.event(event.status),
             const SizedBox(width: 12),
-            const Icon(Icons.chevron_right, size: 18, color: Color(0xFF94A3B8)),
+            const Icon(Icons.chevron_right,
+                size: 18, color: AdminColors.textMuted),
           ],
         ),
       ),
