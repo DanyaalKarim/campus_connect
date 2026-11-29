@@ -35,10 +35,13 @@ class _EventsScreenState extends State<EventsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final eventProvider = context.watch<EventProvider>();
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final horizontalPad = screenWidth * 0.04;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: isDark ? AppColors.darkBackground : AppColors.background,
       appBar: AppBar(
         title: const Text('Events'),
         centerTitle: false,
@@ -46,10 +49,16 @@ class _EventsScreenState extends State<EventsScreen> {
       ),
       body: Column(
         children: [
-          _buildSearchBar(eventProvider),
-          _buildCategoryChips(eventProvider),
+          _buildSearchBar(eventProvider, isDark, horizontalPad),
+          _buildCategoryChips(eventProvider, isDark),
           Expanded(
-            child: _buildEventsList(eventProvider),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                // Responsive Grid for tablets / wide screens vs List for mobile
+                final isTablet = constraints.maxWidth > 650;
+                return _buildEventsList(eventProvider, isTablet, horizontalPad);
+              },
+            ),
           ),
         ],
       ),
@@ -57,52 +66,62 @@ class _EventsScreenState extends State<EventsScreen> {
   }
 
   // ==================== SEARCH BAR ====================
-  Widget _buildSearchBar(EventProvider provider) {
+  Widget _buildSearchBar(EventProvider provider, bool isDark, double horizontalPad) {
+    final surfaceColor = isDark ? AppColors.darkSurface : AppColors.surface;
+    final inputBg = isDark ? AppColors.darkSurfaceVariant : AppColors.background;
+    final textSecondary =
+        isDark ? AppColors.darkTextSecondary : AppColors.textSecondary;
+    final primaryColor = isDark ? AppColors.darkPrimary : AppColors.primary;
+
     return Container(
-      color: AppColors.surface,
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+      color: surfaceColor,
+      padding: EdgeInsets.fromLTRB(horizontalPad, 8, horizontalPad, 12),
       child: TextField(
         controller: _searchController,
         onChanged: (value) => provider.searchEvents(value),
+        style: TextStyle(
+          fontSize: 14,
+          color: isDark ? AppColors.darkTextPrimary : AppColors.textPrimary,
+        ),
         decoration: InputDecoration(
           hintText: 'Search events...',
-          hintStyle: const TextStyle(
+          hintStyle: TextStyle(
             fontSize: 14,
-            color: AppColors.textSecondary,
+            color: textSecondary,
           ),
-          prefixIcon: const Icon(
+          prefixIcon: Icon(
             Icons.search,
             size: 22,
-            color: AppColors.textSecondary,
+            color: textSecondary,
           ),
           suffixIcon: _searchController.text.isNotEmpty
               ? IconButton(
-            icon: const Icon(Icons.clear, size: 20),
-            onPressed: () {
-              _searchController.clear();
-              provider.clearSearch();
-            },
-          )
+                  icon: Icon(Icons.clear, size: 20, color: textSecondary),
+                  onPressed: () {
+                    _searchController.clear();
+                    provider.clearSearch();
+                  },
+                )
               : null,
           filled: true,
-          fillColor: AppColors.background,
+          fillColor: inputBg,
           isDense: true,
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 16,
             vertical: 14,
           ),
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(16),
             borderSide: BorderSide.none,
           ),
           enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(16),
             borderSide: BorderSide.none,
           ),
           focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(16),
             borderSide: BorderSide(
-              color: AppColors.primary.withValues(alpha: 0.5),
+              color: primaryColor,
               width: 1.5,
             ),
           ),
@@ -112,10 +131,16 @@ class _EventsScreenState extends State<EventsScreen> {
   }
 
   // ==================== CATEGORY CHIPS ====================
-  Widget _buildCategoryChips(EventProvider provider) {
+  Widget _buildCategoryChips(EventProvider provider, bool isDark) {
+    final surfaceColor = isDark ? AppColors.darkSurface : AppColors.surface;
+    final chipBg = isDark ? AppColors.darkSurfaceVariant : AppColors.background;
+    final primaryColor = isDark ? AppColors.darkPrimary : AppColors.primary;
+    final textSecondary =
+        isDark ? AppColors.darkTextSecondary : AppColors.textSecondary;
+
     return Container(
-      color: AppColors.surface,
-      height: 50,
+      color: surfaceColor,
+      height: 52,
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -130,20 +155,18 @@ class _EventsScreenState extends State<EventsScreen> {
               label: Text(category),
               selected: isSelected,
               onSelected: (_) => provider.filterByCategory(category),
-              backgroundColor: AppColors.background,
-              selectedColor: AppColors.primary.withValues(alpha: 0.15),
+              backgroundColor: chipBg,
+              selectedColor: primaryColor.withValues(alpha: 0.2),
               labelStyle: TextStyle(
                 fontSize: 13,
-                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                color: isSelected
-                    ? AppColors.primary
-                    : AppColors.textSecondary,
+                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                color: isSelected ? primaryColor : textSecondary,
               ),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(24),
                 side: BorderSide(
                   color: isSelected
-                      ? AppColors.primary.withValues(alpha: 0.3)
+                      ? primaryColor.withValues(alpha: 0.4)
                       : Colors.transparent,
                 ),
               ),
@@ -155,8 +178,8 @@ class _EventsScreenState extends State<EventsScreen> {
     );
   }
 
-  // ==================== EVENTS LIST ====================
-  Widget _buildEventsList(EventProvider provider) {
+  // ==================== EVENTS LIST OR GRID ====================
+  Widget _buildEventsList(EventProvider provider, bool isTablet, double horizontalPad) {
     if (provider.isLoading && provider.events.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -169,36 +192,78 @@ class _EventsScreenState extends State<EventsScreen> {
       return _buildEmptyState(provider);
     }
 
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return RefreshIndicator(
       onRefresh: () async {
         await provider.refreshEvents();
       },
-      color: AppColors.primary,
-      child: ListView.builder(
-        controller: _scrollController,
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        itemCount: provider.filteredEvents.length,
-        itemBuilder: (context, index) {
-          final event = provider.filteredEvents[index];
-          return EventCard(
-            event: event,
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => EventDetailsScreen(eventId: event.eventId),
-                ),
-              );
-            },
-          );
-        },
-      ),
+      color: isDark ? AppColors.darkPrimary : AppColors.primary,
+      child: isTablet
+          ? GridView.builder(
+              controller: _scrollController,
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: EdgeInsets.symmetric(
+                horizontal: horizontalPad,
+                vertical: 12,
+              ),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                childAspectRatio: 0.82,
+                crossAxisSpacing: 16,
+                mainAxisSpacing: 16,
+              ),
+              itemCount: provider.filteredEvents.length,
+              itemBuilder: (context, index) {
+                final event = provider.filteredEvents[index];
+                return EventCard(
+                  event: event,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            EventDetailsScreen(eventId: event.eventId),
+                      ),
+                    );
+                  },
+                );
+              },
+            )
+          : ListView.builder(
+              controller: _scrollController,
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: EdgeInsets.symmetric(
+                horizontal: horizontalPad,
+                vertical: 8,
+              ),
+              itemCount: provider.filteredEvents.length,
+              itemBuilder: (context, index) {
+                final event = provider.filteredEvents[index];
+                return EventCard(
+                  event: event,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            EventDetailsScreen(eventId: event.eventId),
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
     );
   }
 
   // ==================== EMPTY STATE ====================
   Widget _buildEmptyState(EventProvider provider) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textPrimary = isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
+    final textSecondary =
+        isDark ? AppColors.darkTextSecondary : AppColors.textSecondary;
+    final primaryColor = isDark ? AppColors.darkPrimary : AppColors.primary;
     final hasSearch = provider.searchQuery.isNotEmpty;
     final hasFilter = provider.selectedCategory != 'All';
 
@@ -210,12 +275,12 @@ class _EventsScreenState extends State<EventsScreen> {
           children: [
             Icon(
               hasSearch
-                  ? Icons.search_off
+                  ? Icons.search_off_rounded
                   : hasFilter
                   ? Icons.filter_alt_off_outlined
                   : Icons.event_busy_outlined,
-              size: 80,
-              color: AppColors.textSecondary.withValues(alpha: 0.4),
+              size: 72,
+              color: textSecondary.withValues(alpha: 0.4),
             ),
             const SizedBox(height: 16),
             Text(
@@ -225,19 +290,19 @@ class _EventsScreenState extends State<EventsScreen> {
                   ? 'No events in ${provider.selectedCategory}'
                   : 'No events available',
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary,
+                fontWeight: FontWeight.bold,
+                color: textPrimary,
               ),
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'Pull down to refresh',
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 14,
-                color: AppColors.textSecondary,
+                fontSize: 13,
+                color: textSecondary,
               ),
             ),
             const SizedBox(height: 24),
@@ -251,8 +316,8 @@ class _EventsScreenState extends State<EventsScreen> {
                 icon: const Icon(Icons.refresh, size: 18),
                 label: const Text('Clear Filters'),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.primary,
-                  side: BorderSide(color: AppColors.primary),
+                  foregroundColor: primaryColor,
+                  side: BorderSide(color: primaryColor),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 20,
                     vertical: 12,
@@ -267,6 +332,12 @@ class _EventsScreenState extends State<EventsScreen> {
 
   // ==================== ERROR STATE ====================
   Widget _buildErrorState(EventProvider provider) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textPrimary = isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
+    final textSecondary =
+        isDark ? AppColors.darkTextSecondary : AppColors.textSecondary;
+    final primaryColor = isDark ? AppColors.darkPrimary : AppColors.primary;
+
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -274,26 +345,26 @@ class _EventsScreenState extends State<EventsScreen> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
-              Icons.error_outline,
-              size: 80,
+              Icons.error_outline_rounded,
+              size: 72,
               color: AppColors.error.withValues(alpha: 0.6),
             ),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               'Something went wrong',
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
+                color: textPrimary,
               ),
             ),
             const SizedBox(height: 8),
             Text(
               provider.errorMessage ?? 'Failed to load events',
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
-                color: AppColors.textSecondary,
+                color: textSecondary,
               ),
             ),
             const SizedBox(height: 24),
@@ -305,7 +376,7 @@ class _EventsScreenState extends State<EventsScreen> {
               icon: const Icon(Icons.refresh, size: 18),
               label: const Text('Try Again'),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
+                backgroundColor: primaryColor,
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 24,

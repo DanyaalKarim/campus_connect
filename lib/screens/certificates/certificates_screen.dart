@@ -13,9 +13,10 @@ class CertificatesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final userId = FirebaseAuth.instance.currentUser?.uid;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: isDark ? AppColors.darkBackground : AppColors.background,
       appBar: AppBar(
         title: const Text('My Certificates'),
         centerTitle: false,
@@ -23,11 +24,10 @@ class CertificatesScreen extends StatelessWidget {
       ),
       body: userId == null
           ? _buildNotLoggedIn()
-          : _buildCertificatesList(userId),
+          : _buildCertificatesList(userId, isDark),
     );
   }
 
-  // ==================== NOT LOGGED IN ====================
   Widget _buildNotLoggedIn() {
     return const Center(
       child: Text(
@@ -37,8 +37,7 @@ class CertificatesScreen extends StatelessWidget {
     );
   }
 
-  // ==================== CERTIFICATES LIST ====================
-  Widget _buildCertificatesList(String userId) {
+  Widget _buildCertificatesList(String userId, bool isDark) {
     return StreamBuilder<QuerySnapshot>(
       stream: FirebaseFirestore.instance
           .collection('certificates')
@@ -54,17 +53,16 @@ class CertificatesScreen extends StatelessWidget {
         }
 
         if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-          return _buildEmpty();
+          return _buildEmpty(isDark);
         }
 
         final certificates = snapshot.data!.docs
             .map((doc) => CertificateModel.fromMap(
-          doc.data() as Map<String, dynamic>,
-          doc.id,
-        ))
+                  doc.data() as Map<String, dynamic>,
+                  doc.id,
+                ))
             .toList();
 
-        // Sort by issue date (latest first)
         certificates.sort((a, b) => b.issuedAt.compareTo(a.issuedAt));
 
         return ListView.builder(
@@ -72,29 +70,36 @@ class CertificatesScreen extends StatelessWidget {
           itemCount: certificates.length,
           itemBuilder: (context, index) {
             final certificate = certificates[index];
-            return _buildCertificateCard(context, certificate);
+            return _buildCertificateCard(context, certificate, isDark);
           },
         );
       },
     );
   }
 
-  // ==================== CERTIFICATE CARD ====================
   Widget _buildCertificateCard(
-      BuildContext context,
-      CertificateModel certificate,
-      ) {
+    BuildContext context,
+    CertificateModel certificate,
+    bool isDark,
+  ) {
+    final primaryColor = isDark ? AppColors.darkPrimary : AppColors.primary;
+    final cardBg = isDark ? AppColors.darkSurface : AppColors.surface;
+    final textPrimary = isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
+    final textSecondary =
+        isDark ? AppColors.darkTextSecondary : AppColors.textSecondary;
+    final borderColor = isDark ? AppColors.darkDivider : AppColors.divider;
+
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.divider),
+        color: cardBg,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: borderColor, width: 0.8),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
+            color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.05),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -103,7 +108,6 @@ class CertificatesScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Header Row
             Row(
               children: [
                 Container(
@@ -112,16 +116,16 @@ class CertificatesScreen extends StatelessWidget {
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       colors: [
-                        AppColors.primary,
-                        AppColors.primary.withValues(alpha: 0.7),
+                        primaryColor,
+                        primaryColor.withValues(alpha: 0.7),
                       ],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(14),
                   ),
                   child: const Icon(
-                    Icons.workspace_premium,
+                    Icons.workspace_premium_rounded,
                     size: 28,
                     color: Colors.white,
                   ),
@@ -131,22 +135,22 @@ class CertificatesScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'CERTIFICATE OF PARTICIPATION',
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.textSecondary,
+                          color: textSecondary,
                           letterSpacing: 0.8,
                         ),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         certificate.eventTitle,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimary,
+                          color: textPrimary,
                         ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -159,31 +163,34 @@ class CertificatesScreen extends StatelessWidget {
 
             const SizedBox(height: 14),
 
-            // Certificate Details
             _buildDetailRow(
               icon: Icons.person_outline,
               label: 'Name',
               value: certificate.studentName,
+              textPrimary: textPrimary,
+              textSecondary: textSecondary,
             ),
             const SizedBox(height: 8),
             _buildDetailRow(
               icon: Icons.confirmation_number_outlined,
               label: 'Certificate No.',
               value: certificate.shortCertificateNumber,
+              textPrimary: textPrimary,
+              textSecondary: textSecondary,
             ),
             const SizedBox(height: 8),
             _buildDetailRow(
               icon: Icons.calendar_today_outlined,
               label: 'Issued',
               value: certificate.formattedDate,
+              textPrimary: textPrimary,
+              textSecondary: textSecondary,
             ),
 
             const SizedBox(height: 16),
 
-            // Action Buttons
             Row(
               children: [
-                // View / Download Button
                 Expanded(
                   child: ElevatedButton.icon(
                     onPressed: () => _handleViewCertificate(
@@ -199,24 +206,23 @@ class CertificatesScreen extends StatelessWidget {
                       ),
                     ),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
+                      backgroundColor: primaryColor,
                       foregroundColor: Colors.white,
                       minimumSize: const Size(0, 44),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       elevation: 0,
                     ),
                   ),
                 ),
                 const SizedBox(width: 8),
-                // Share Button
                 Container(
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: AppColors.primary.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(10),
+                    color: primaryColor.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(12),
                   ),
                   child: IconButton(
                     onPressed: () => _handleShareCertificate(
@@ -226,7 +232,7 @@ class CertificatesScreen extends StatelessWidget {
                     icon: Icon(
                       Icons.share_outlined,
                       size: 20,
-                      color: AppColors.primary,
+                      color: primaryColor,
                     ),
                     tooltip: 'Share',
                   ),
@@ -239,30 +245,31 @@ class CertificatesScreen extends StatelessWidget {
     );
   }
 
-  // ==================== DETAIL ROW ====================
   Widget _buildDetailRow({
     required IconData icon,
     required String label,
     required String value,
+    required Color textPrimary,
+    required Color textSecondary,
   }) {
     return Row(
       children: [
-        Icon(icon, size: 14, color: AppColors.textSecondary),
+        Icon(icon, size: 14, color: textSecondary),
         const SizedBox(width: 8),
         Text(
           '$label: ',
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 12,
-            color: AppColors.textSecondary,
+            color: textSecondary,
             fontWeight: FontWeight.w500,
           ),
         ),
         Expanded(
           child: Text(
             value.isEmpty ? 'N/A' : value,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
-              color: AppColors.textPrimary,
+              color: textPrimary,
               fontWeight: FontWeight.w600,
             ),
             maxLines: 1,
@@ -273,12 +280,10 @@ class CertificatesScreen extends StatelessWidget {
     );
   }
 
-  // ==================== VIEW / DOWNLOAD CERTIFICATE (PDF) ====================
   Future<void> _handleViewCertificate(
-      BuildContext context,
-      CertificateModel certificate,
-      ) async {
-    // Show loading
+    BuildContext context,
+    CertificateModel certificate,
+  ) async {
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -289,16 +294,12 @@ class CertificatesScreen extends StatelessWidget {
 
     try {
       final service = CertificateService();
-
-      // Get student ID from Firebase Auth
       final user = FirebaseAuth.instance.currentUser;
       final studentId = user?.uid.substring(0, 8).toUpperCase() ?? 'N/A';
 
-      // Format date
       final dateFormat = DateFormat('MMMM dd, yyyy');
       final eventDate = dateFormat.format(certificate.issuedAt);
 
-      // Generate and print/save PDF
       await service.printCertificate(
         studentName: certificate.studentName,
         studentId: studentId,
@@ -309,7 +310,7 @@ class CertificatesScreen extends StatelessWidget {
       );
 
       if (context.mounted) {
-        Navigator.pop(context); // Close loading
+        Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('✅ Certificate ready!'),
@@ -320,7 +321,7 @@ class CertificatesScreen extends StatelessWidget {
       }
     } catch (e) {
       if (context.mounted) {
-        Navigator.pop(context); // Close loading
+        Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('❌ Failed to generate certificate: $e'),
@@ -332,12 +333,10 @@ class CertificatesScreen extends StatelessWidget {
     }
   }
 
-  // ==================== SHARE CERTIFICATE ====================
   Future<void> _handleShareCertificate(
-      BuildContext context,
-      CertificateModel certificate,
-      ) async {
-    // Show loading
+    BuildContext context,
+    CertificateModel certificate,
+  ) async {
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -348,7 +347,6 @@ class CertificatesScreen extends StatelessWidget {
 
     try {
       final service = CertificateService();
-
       final user = FirebaseAuth.instance.currentUser;
       final studentId = user?.uid.substring(0, 8).toUpperCase() ?? 'N/A';
 
@@ -381,8 +379,11 @@ class CertificatesScreen extends StatelessWidget {
     }
   }
 
-  // ==================== EMPTY STATE ====================
-  Widget _buildEmpty() {
+  Widget _buildEmpty(bool isDark) {
+    final textPrimary = isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
+    final textSecondary =
+        isDark ? AppColors.darkTextSecondary : AppColors.textSecondary;
+
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -392,24 +393,24 @@ class CertificatesScreen extends StatelessWidget {
             Icon(
               Icons.workspace_premium_outlined,
               size: 80,
-              color: AppColors.textSecondary.withValues(alpha: 0.4),
+              color: textSecondary.withValues(alpha: 0.4),
             ),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               'No certificates yet',
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
+                color: textPrimary,
               ),
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'Attend events to earn certificates',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 14,
-                color: AppColors.textSecondary,
+                color: textSecondary,
               ),
             ),
           ],
@@ -418,7 +419,6 @@ class CertificatesScreen extends StatelessWidget {
     );
   }
 
-  // ==================== ERROR ====================
   Widget _buildError(String message) {
     return Center(
       child: Column(

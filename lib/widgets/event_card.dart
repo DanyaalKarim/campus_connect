@@ -14,91 +14,123 @@ class EventCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final cardBg = isDark ? AppColors.darkSurface : AppColors.surface;
+    final primaryColor = isDark ? AppColors.darkPrimary : AppColors.primary;
+    final textPrimary = isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
+    final textSecondary =
+        isDark ? AppColors.darkTextSecondary : AppColors.textSecondary;
+    final borderColor = isDark ? AppColors.darkDivider : Colors.transparent;
+
+    return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      elevation: 2,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+      decoration: BoxDecoration(
+        color: cardBg,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(
+          color: borderColor,
+          width: isDark ? 0.8 : 0,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.45 : 0.05),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+          ),
+        ],
       ),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // ==================== POSTER IMAGE ====================
-            _buildPoster(),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(22),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // ==================== POSTER / GRADIENT BANNER ====================
+              _buildPoster(primaryColor, isDark),
 
-            // ==================== CONTENT ====================
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Category Badge
-                  _buildCategoryBadge(),
-
-                  const SizedBox(height: 8),
-
-                  // Title
-                  Text(
-                    event.title,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary,
+              // ==================== CONTENT ====================
+              Padding(
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Category Badge + Status
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        _buildCategoryBadge(),
+                        _buildStatusBadge(textSecondary),
+                      ],
                     ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
 
-                  const SizedBox(height: 12),
+                    const SizedBox(height: 10),
 
-                  // Date + Time
-                  _buildInfoRow(
-                    icon: Icons.calendar_today_outlined,
-                    text: '${event.formattedDate} • ${event.time}',
-                  ),
+                    // Title
+                    Text(
+                      event.title,
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: textPrimary,
+                        letterSpacing: -0.3,
+                        height: 1.3,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
 
-                  const SizedBox(height: 6),
+                    const SizedBox(height: 14),
 
-                  // Venue
-                  _buildInfoRow(
-                    icon: Icons.location_on_outlined,
-                    text: event.venue,
-                  ),
+                    // Info Rows
+                    _buildInfoRow(
+                      icon: Icons.calendar_today_rounded,
+                      text: '${event.formattedDate} • ${event.time}',
+                      color: textSecondary,
+                    ),
 
-                  const SizedBox(height: 12),
+                    const SizedBox(height: 6),
 
-                  // Registration Progress
-                  _buildProgressBar(),
+                    _buildInfoRow(
+                      icon: Icons.location_on_rounded,
+                      text: event.venue,
+                      color: textSecondary,
+                    ),
 
-                  const SizedBox(height: 12),
+                    const SizedBox(height: 14),
 
-                  // Bottom Row: Seats + Status
-                  _buildBottomRow(),
-                ],
+                    // Registration Progress
+                    _buildProgressBar(primaryColor, textSecondary, isDark),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 
   // ==================== POSTER ====================
-  Widget _buildPoster() {
+  Widget _buildPoster(Color primaryColor, bool isDark) {
     if (event.posterUrl.isEmpty) {
-      // Placeholder with gradient
       return Container(
         height: 140,
         width: double.infinity,
         decoration: BoxDecoration(
           gradient: LinearGradient(
-            colors: [
-              AppColors.primary.withValues(alpha: 0.8),
-              AppColors.primary.withValues(alpha: 0.5),
-            ],
+            colors: isDark
+                ? [
+                    AppColors.darkPrimary.withValues(alpha: 0.8),
+                    AppColors.darkSurface,
+                  ]
+                : [
+                    AppColors.primary,
+                    AppColors.primaryLight,
+                  ],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
@@ -106,8 +138,8 @@ class EventCard extends StatelessWidget {
         child: Center(
           child: Icon(
             _getCategoryIcon(event.category),
-            size: 60,
-            color: Colors.white.withValues(alpha: 0.7),
+            size: 56,
+            color: Colors.white.withValues(alpha: 0.85),
           ),
         ),
       );
@@ -115,15 +147,15 @@ class EventCard extends StatelessWidget {
 
     return Image.network(
       event.posterUrl,
-      height: 140,
+      height: 145,
       width: double.infinity,
       fit: BoxFit.cover,
       errorBuilder: (context, error, stackTrace) {
         return Container(
           height: 140,
-          color: AppColors.primary.withValues(alpha: 0.1),
+          color: primaryColor.withValues(alpha: 0.15),
           child: const Center(
-            child: Icon(Icons.broken_image, size: 50),
+            child: Icon(Icons.broken_image_rounded, size: 50),
           ),
         );
       },
@@ -134,18 +166,33 @@ class EventCard extends StatelessWidget {
   Widget _buildCategoryBadge() {
     final color = _getCategoryColor(event.category);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(30),
       ),
-      child: Text(
-        event.category,
-        style: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
-          color: color,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(
+              color: color,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            event.category,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: color,
+              letterSpacing: 0.2,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -154,17 +201,19 @@ class EventCard extends StatelessWidget {
   Widget _buildInfoRow({
     required IconData icon,
     required String text,
+    required Color color,
   }) {
     return Row(
       children: [
-        Icon(icon, size: 16, color: AppColors.textSecondary),
-        const SizedBox(width: 6),
+        Icon(icon, size: 15, color: color),
+        const SizedBox(width: 8),
         Expanded(
           child: Text(
             text,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
-              color: AppColors.textSecondary,
+              fontWeight: FontWeight.w500,
+              color: color,
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -175,7 +224,8 @@ class EventCard extends StatelessWidget {
   }
 
   // ==================== PROGRESS BAR ====================
-  Widget _buildProgressBar() {
+  Widget _buildProgressBar(
+      Color primaryColor, Color textColor, bool isDark) {
     final progress = event.registrationProgress;
     final percentage = (progress * 100).toStringAsFixed(0);
 
@@ -187,9 +237,9 @@ class EventCard extends StatelessWidget {
           children: [
             Text(
               '${event.registeredCount} / ${event.capacity} registered',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
-                color: AppColors.textSecondary,
+                color: textColor,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -197,21 +247,21 @@ class EventCard extends StatelessWidget {
               '$percentage%',
               style: TextStyle(
                 fontSize: 12,
-                color: progress >= 0.9
-                    ? AppColors.error
-                    : AppColors.primary,
-                fontWeight: FontWeight.w600,
+                color: progress >= 0.9 ? AppColors.error : primaryColor,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ],
         ),
         const SizedBox(height: 6),
         ClipRRect(
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(6),
           child: LinearProgressIndicator(
             value: progress,
             minHeight: 6,
-            backgroundColor: AppColors.divider,
+            backgroundColor: isDark
+                ? AppColors.darkSurfaceVariant
+                : AppColors.divider,
             valueColor: AlwaysStoppedAnimation<Color>(
               progress >= 0.9
                   ? AppColors.error
@@ -225,70 +275,18 @@ class EventCard extends StatelessWidget {
     );
   }
 
-  // ==================== BOTTOM ROW ====================
-  Widget _buildBottomRow() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        // Seats available
-        Row(
-          children: [
-            Icon(
-              Icons.event_seat_outlined,
-              size: 16,
-              color: event.availableSeats > 0
-                  ? AppColors.success
-                  : AppColors.error,
-            ),
-            const SizedBox(width: 4),
-            Text(
-              event.availableSeats > 0
-                  ? '${event.availableSeats} seats left'
-                  : 'Full',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: event.availableSeats > 0
-                    ? AppColors.success
-                    : AppColors.error,
-              ),
-            ),
-          ],
-        ),
-
-        // Status Badge
-        _buildStatusBadge(),
-      ],
-    );
-  }
-
   // ==================== STATUS BADGE ====================
-  Widget _buildStatusBadge() {
+  Widget _buildStatusBadge(Color textColor) {
     if (event.isPast) {
-      return _badge(
-        text: 'Completed',
-        color: AppColors.textSecondary,
-      );
+      return _badge(text: 'Completed', color: textColor);
     }
-
     if (event.isFull) {
-      return _badge(
-        text: 'Full',
-        color: AppColors.error,
-      );
+      return _badge(text: 'Full', color: AppColors.error);
     }
-
     if (event.isDeadlinePassed) {
-      return _badge(
-        text: 'Closed',
-        color: AppColors.warning,
-      );
+      return _badge(text: 'Closed', color: AppColors.warning);
     }
-
-    return _badge(
-      text: 'Open',
-      color: AppColors.success,
-    );
+    return _badge(text: 'Open', color: AppColors.success);
   }
 
   Widget _badge({required String text, required Color color}) {
@@ -309,7 +307,6 @@ class EventCard extends StatelessWidget {
     );
   }
 
-  // ==================== CATEGORY ICON ====================
   IconData _getCategoryIcon(String category) {
     switch (category) {
       case 'Seminars':
@@ -333,27 +330,26 @@ class EventCard extends StatelessWidget {
     }
   }
 
-  // ==================== CATEGORY COLOR ====================
   Color _getCategoryColor(String category) {
     switch (category) {
       case 'Seminars':
-        return const Color(0xFF3F51B5);
+        return const Color(0xFF6366F1);
       case 'Workshops':
-        return const Color(0xFF009688);
+        return const Color(0xFF14B8A6);
       case 'Competitions':
-        return const Color(0xFFFF5722);
+        return const Color(0xFFF97316);
       case 'Sports':
-        return const Color(0xFF4CAF50);
+        return const Color(0xFF10B981);
       case 'Career':
-        return const Color(0xFF9C27B0);
+        return const Color(0xFFA855F7);
       case 'Academic':
-        return const Color(0xFF2196F3);
+        return const Color(0xFF2563EB);
       case 'Society':
-        return const Color(0xFFFF9800);
+        return const Color(0xFFD97706);
       case 'Cultural':
-        return const Color(0xFFE91E63);
+        return const Color(0xFFEC4899);
       default:
-        return const Color(0xFF607D8B);
+        return const Color(0xFF6B7280);
     }
   }
 }

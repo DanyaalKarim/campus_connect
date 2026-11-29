@@ -32,9 +32,10 @@ class _MyEventsScreenState extends State<MyEventsScreen>
   @override
   Widget build(BuildContext context) {
     final userId = FirebaseAuth.instance.currentUser?.uid;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: isDark ? AppColors.darkBackground : AppColors.background,
       appBar: AppBar(
         title: const Text('My Events'),
         centerTitle: false,
@@ -58,16 +59,15 @@ class _MyEventsScreenState extends State<MyEventsScreen>
       body: userId == null
           ? _buildNotLoggedIn()
           : TabBarView(
-        controller: _tabController,
-        children: [
-          _buildRegistrationsList(userId, isUpcoming: true),
-          _buildRegistrationsList(userId, isUpcoming: false),
-        ],
-      ),
+              controller: _tabController,
+              children: [
+                _buildRegistrationsList(userId, isUpcoming: true, isDark: isDark),
+                _buildRegistrationsList(userId, isUpcoming: false, isDark: isDark),
+              ],
+            ),
     );
   }
 
-  // ==================== NOT LOGGED IN ====================
   Widget _buildNotLoggedIn() {
     return const Center(
       child: Text(
@@ -77,9 +77,11 @@ class _MyEventsScreenState extends State<MyEventsScreen>
     );
   }
 
-  // ==================== REGISTRATIONS LIST ====================
-  Widget _buildRegistrationsList(String userId,
-      {required bool isUpcoming}) {
+  Widget _buildRegistrationsList(
+    String userId, {
+    required bool isUpcoming,
+    required bool isDark,
+  }) {
     return StreamBuilder<QuerySnapshot>(
       stream: FirebaseFirestore.instance
           .collection('registrations')
@@ -95,7 +97,7 @@ class _MyEventsScreenState extends State<MyEventsScreen>
         }
 
         if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-          return _buildEmpty(isUpcoming);
+          return _buildEmpty(isUpcoming, isDark);
         }
 
         final now = DateTime.now();
@@ -116,7 +118,7 @@ class _MyEventsScreenState extends State<MyEventsScreen>
         }).toList();
 
         if (registrations.isEmpty) {
-          return _buildEmpty(isUpcoming);
+          return _buildEmpty(isUpcoming, isDark);
         }
 
         return ListView.builder(
@@ -130,6 +132,7 @@ class _MyEventsScreenState extends State<MyEventsScreen>
               registrationId: regDoc.id,
               data: data,
               isUpcoming: isUpcoming,
+              isDark: isDark,
             );
           },
         );
@@ -137,27 +140,38 @@ class _MyEventsScreenState extends State<MyEventsScreen>
     );
   }
 
-  // ==================== REGISTRATION CARD ====================
   Widget _buildRegistrationCard(
-      BuildContext context, {
-        required String registrationId,
-        required Map<String, dynamic> data,
-        required bool isUpcoming,
-      }) {
+    BuildContext context, {
+    required String registrationId,
+    required Map<String, dynamic> data,
+    required bool isUpcoming,
+    required bool isDark,
+  }) {
     final eventTitle = data['eventTitle'] ?? 'Event';
     final status = data['status'] ?? 'registered';
     final qrCode = data['qrCode'] ?? '';
     final eventId = data['eventId'] ?? '';
     final organizerName = data['organizerName'] ?? 'CampusConnect';
-
-    // Check if feedback already given
     final hasFeedback = data['hasFeedback'] ?? false;
 
-    return Card(
+    final primaryColor = isDark ? AppColors.darkPrimary : AppColors.primary;
+    final cardBg = isDark ? AppColors.darkSurface : AppColors.surface;
+    final textPrimary = isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
+    final textSecondary =
+        isDark ? AppColors.darkTextSecondary : AppColors.textSecondary;
+
+    return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      elevation: 2,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+      decoration: BoxDecoration(
+        color: cardBg,
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.05),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -183,18 +197,18 @@ class _MyEventsScreenState extends State<MyEventsScreen>
               child: Row(
                 children: [
                   Container(
-                    width: 60,
-                    height: 60,
+                    width: 56,
+                    height: 56,
                     decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(12),
+                      color: primaryColor.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(14),
                     ),
                     child: Icon(
                       isUpcoming
-                          ? Icons.qr_code_2
+                          ? Icons.qr_code_2_rounded
                           : Icons.workspace_premium_outlined,
-                      size: 32,
-                      color: AppColors.primary,
+                      size: 30,
+                      color: primaryColor,
                     ),
                   ),
                   const SizedBox(width: 14),
@@ -204,10 +218,10 @@ class _MyEventsScreenState extends State<MyEventsScreen>
                       children: [
                         Text(
                           eventTitle,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.bold,
-                            color: AppColors.textPrimary,
+                            color: textPrimary,
                           ),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
@@ -215,14 +229,14 @@ class _MyEventsScreenState extends State<MyEventsScreen>
                         const SizedBox(height: 6),
                         Row(
                           children: [
-                            _buildStatusBadge(status),
+                            _buildStatusBadge(status, primaryColor),
                             const SizedBox(width: 8),
                             if (isUpcoming)
-                              const Text(
-                                'Tap to view ticket',
+                              Text(
+                                'Tap for ticket',
                                 style: TextStyle(
                                   fontSize: 11,
-                                  color: AppColors.textSecondary,
+                                  color: textSecondary,
                                 ),
                               ),
                           ],
@@ -230,18 +244,15 @@ class _MyEventsScreenState extends State<MyEventsScreen>
                       ],
                     ),
                   ),
-                  const Icon(
-                    Icons.arrow_forward_ios,
-                    size: 16,
-                    color: AppColors.textSecondary,
+                  Icon(
+                    Icons.arrow_forward_ios_rounded,
+                    size: 14,
+                    color: textSecondary,
                   ),
                 ],
               ),
             ),
           ),
-
-          // ==================== FEEDBACK BUTTON ====================
-          // Show only for completed + attended events
           if (!isUpcoming && status == 'attended')
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -283,18 +294,15 @@ class _MyEventsScreenState extends State<MyEventsScreen>
                     ),
                   ),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: hasFeedback
-                        ? AppColors.success
-                        : AppColors.primary,
+                    foregroundColor:
+                        hasFeedback ? AppColors.success : primaryColor,
                     side: BorderSide(
-                      color: hasFeedback
-                          ? AppColors.success
-                          : AppColors.primary,
+                      color: hasFeedback ? AppColors.success : primaryColor,
                       width: 1.5,
                     ),
                     minimumSize: const Size(double.infinity, 44),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                   ),
                 ),
@@ -305,8 +313,7 @@ class _MyEventsScreenState extends State<MyEventsScreen>
     );
   }
 
-  // ==================== STATUS BADGE ====================
-  Widget _buildStatusBadge(String status) {
+  Widget _buildStatusBadge(String status, Color primaryColor) {
     Color color;
     String label;
 
@@ -320,7 +327,7 @@ class _MyEventsScreenState extends State<MyEventsScreen>
         label = 'Cancelled';
         break;
       default:
-        color = AppColors.primary;
+        color = primaryColor;
         label = 'Registered';
     }
 
@@ -341,8 +348,11 @@ class _MyEventsScreenState extends State<MyEventsScreen>
     );
   }
 
-  // ==================== EMPTY STATE ====================
-  Widget _buildEmpty(bool isUpcoming) {
+  Widget _buildEmpty(bool isUpcoming, bool isDark) {
+    final textPrimary = isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
+    final textSecondary =
+        isDark ? AppColors.darkTextSecondary : AppColors.textSecondary;
+
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -353,18 +363,16 @@ class _MyEventsScreenState extends State<MyEventsScreen>
               isUpcoming
                   ? Icons.event_note_outlined
                   : Icons.history_outlined,
-              size: 80,
-              color: AppColors.textSecondary.withValues(alpha: 0.4),
+              size: 72,
+              color: textSecondary.withValues(alpha: 0.4),
             ),
             const SizedBox(height: 16),
             Text(
-              isUpcoming
-                  ? 'No upcoming events'
-                  : 'No completed events',
-              style: const TextStyle(
+              isUpcoming ? 'No upcoming events' : 'No completed events',
+              style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
+                color: textPrimary,
               ),
             ),
             const SizedBox(height: 8),
@@ -373,9 +381,9 @@ class _MyEventsScreenState extends State<MyEventsScreen>
                   ? 'Register for events to see them here'
                   : 'Your completed events will appear here',
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
-                color: AppColors.textSecondary,
+                color: textSecondary,
               ),
             ),
           ],
@@ -384,7 +392,6 @@ class _MyEventsScreenState extends State<MyEventsScreen>
     );
   }
 
-  // ==================== ERROR ====================
   Widget _buildError(String message) {
     return Center(
       child: Column(

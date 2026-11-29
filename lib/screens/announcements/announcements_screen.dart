@@ -17,7 +17,6 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
   void initState() {
     super.initState();
 
-    // Load announcements on screen open
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<AnnouncementProvider>().loadAnnouncements();
     });
@@ -25,10 +24,11 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final provider = context.watch<AnnouncementProvider>();
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: isDark ? AppColors.darkBackground : AppColors.background,
       appBar: AppBar(
         title: const Text('Announcements'),
         centerTitle: false,
@@ -36,12 +36,9 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
       ),
       body: Column(
         children: [
-          // ==================== CATEGORY CHIPS ====================
-          _buildCategoryChips(provider),
-
-          // ==================== ANNOUNCEMENTS LIST ====================
+          _buildCategoryChips(provider, isDark),
           Expanded(
-            child: _buildAnnouncementsList(provider),
+            child: _buildAnnouncementsList(provider, isDark),
           ),
         ],
       ),
@@ -49,10 +46,16 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
   }
 
   // ==================== CATEGORY CHIPS ====================
-  Widget _buildCategoryChips(AnnouncementProvider provider) {
+  Widget _buildCategoryChips(AnnouncementProvider provider, bool isDark) {
+    final surfaceColor = isDark ? AppColors.darkSurface : AppColors.surface;
+    final chipBg = isDark ? AppColors.darkSurfaceVariant : AppColors.background;
+    final primaryColor = isDark ? AppColors.darkPrimary : AppColors.primary;
+    final textSecondary =
+        isDark ? AppColors.darkTextSecondary : AppColors.textSecondary;
+
     return Container(
-      color: AppColors.surface,
-      height: 50,
+      color: surfaceColor,
+      height: 52,
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -67,20 +70,18 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
               label: Text(category),
               selected: isSelected,
               onSelected: (_) => provider.filterByCategory(category),
-              backgroundColor: AppColors.background,
-              selectedColor: AppColors.primary.withValues(alpha: 0.15),
+              backgroundColor: chipBg,
+              selectedColor: primaryColor.withValues(alpha: 0.2),
               labelStyle: TextStyle(
                 fontSize: 13,
-                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                color: isSelected
-                    ? AppColors.primary
-                    : AppColors.textSecondary,
+                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                color: isSelected ? primaryColor : textSecondary,
               ),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(24),
                 side: BorderSide(
                   color: isSelected
-                      ? AppColors.primary.withValues(alpha: 0.3)
+                      ? primaryColor.withValues(alpha: 0.4)
                       : Colors.transparent,
                 ),
               ),
@@ -93,60 +94,67 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
   }
 
   // ==================== ANNOUNCEMENTS LIST ====================
-  Widget _buildAnnouncementsList(AnnouncementProvider provider) {
-    // Loading
+  Widget _buildAnnouncementsList(AnnouncementProvider provider, bool isDark) {
     if (provider.isLoading && provider.announcements.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
 
-    // Error
-    if (provider.errorMessage != null &&
-        provider.announcements.isEmpty) {
-      return _buildError(provider);
+    if (provider.errorMessage != null && provider.announcements.isEmpty) {
+      return _buildError(provider, isDark);
     }
 
-    // Empty
     if (provider.filteredAnnouncements.isEmpty) {
-      return _buildEmpty(provider);
+      return _buildEmpty(provider, isDark);
     }
 
-    // List
+    final primaryColor = isDark ? AppColors.darkPrimary : AppColors.primary;
+
     return RefreshIndicator(
       onRefresh: () async => await provider.refreshAnnouncements(),
-      color: AppColors.primary,
+      color: primaryColor,
       child: ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.symmetric(vertical: 12),
         itemCount: provider.filteredAnnouncements.length,
         itemBuilder: (context, index) {
           final announcement = provider.filteredAnnouncements[index];
-          return _buildAnnouncementCard(announcement);
+          return _buildAnnouncementCard(announcement, isDark);
         },
       ),
     );
   }
 
   // ==================== ANNOUNCEMENT CARD ====================
-  Widget _buildAnnouncementCard(AnnouncementModel announcement) {
+  Widget _buildAnnouncementCard(
+    AnnouncementModel announcement,
+    bool isDark,
+  ) {
     final categoryColor = _getCategoryColor(announcement.category);
     final categoryIcon = _getCategoryIcon(announcement.category);
+
+    final cardBg = isDark ? AppColors.darkSurface : AppColors.surface;
+    final textPrimary = isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
+    final textSecondary =
+        isDark ? AppColors.darkTextSecondary : AppColors.textSecondary;
+    final borderColor = isDark ? AppColors.darkDivider : AppColors.divider;
+    final primaryColor = isDark ? AppColors.darkPrimary : AppColors.primary;
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        color: cardBg,
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: announcement.isImportant
-              ? AppColors.error.withValues(alpha: 0.3)
-              : AppColors.divider,
-          width: announcement.isImportant ? 1.5 : 1,
+              ? AppColors.error.withValues(alpha: 0.4)
+              : borderColor,
+          width: announcement.isImportant ? 1.5 : 0.8,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
+            color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -158,13 +166,12 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
             // Header Row
             Row(
               children: [
-                // Category Icon
                 Container(
-                  width: 40,
-                  height: 40,
+                  width: 42,
+                  height: 42,
                   decoration: BoxDecoration(
                     color: categoryColor.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(
                     categoryIcon,
@@ -172,10 +179,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                     color: categoryColor,
                   ),
                 ),
-
                 const SizedBox(width: 12),
-
-                // Category + Time
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -218,22 +222,20 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                       const SizedBox(height: 3),
                       Text(
                         announcement.timeAgo,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
-                          color: AppColors.textSecondary,
+                          color: textSecondary,
                         ),
                       ),
                     ],
                   ),
                 ),
-
-                // New Badge
                 if (announcement.isNew && !announcement.isImportant)
                   Container(
                     width: 8,
                     height: 8,
-                    decoration: const BoxDecoration(
-                      color: AppColors.primary,
+                    decoration: BoxDecoration(
+                      color: primaryColor,
                       shape: BoxShape.circle,
                     ),
                   ),
@@ -245,11 +247,12 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
             // Title
             Text(
               announcement.title,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
+                color: textPrimary,
                 height: 1.3,
+                letterSpacing: -0.2,
               ),
             ),
 
@@ -258,9 +261,9 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
             // Description
             Text(
               announcement.description,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
-                color: AppColors.textSecondary,
+                color: textSecondary,
                 height: 1.5,
               ),
               maxLines: 4,
@@ -273,9 +276,9 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
             Row(
               children: [
                 Icon(
-                  Icons.person_outline,
+                  Icons.person_outline_rounded,
                   size: 14,
-                  color: AppColors.textSecondary,
+                  color: textSecondary,
                 ),
                 const SizedBox(width: 4),
                 Expanded(
@@ -283,9 +286,9 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                     announcement.createdByName.isEmpty
                         ? 'Admin'
                         : announcement.createdByName,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
-                      color: AppColors.textSecondary,
+                      color: textSecondary,
                       fontWeight: FontWeight.w500,
                     ),
                     maxLines: 1,
@@ -294,9 +297,9 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                 ),
                 Text(
                   announcement.formattedDate,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
-                    color: AppColors.textSecondary,
+                    color: textSecondary,
                   ),
                 ),
               ],
@@ -308,8 +311,11 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
   }
 
   // ==================== EMPTY ====================
-  Widget _buildEmpty(AnnouncementProvider provider) {
+  Widget _buildEmpty(AnnouncementProvider provider, bool isDark) {
     final hasFilter = provider.selectedCategory != 'All';
+    final textPrimary = isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
+    final textSecondary =
+        isDark ? AppColors.darkTextSecondary : AppColors.textSecondary;
 
     return Center(
       child: Padding(
@@ -322,25 +328,25 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                   ? Icons.filter_alt_off_outlined
                   : Icons.campaign_outlined,
               size: 80,
-              color: AppColors.textSecondary.withValues(alpha: 0.4),
+              color: textSecondary.withValues(alpha: 0.4),
             ),
             const SizedBox(height: 16),
             Text(
               hasFilter
                   ? 'No ${provider.selectedCategory} announcements'
                   : 'No announcements yet',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary,
+                color: textPrimary,
               ),
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'Check back later for updates',
               style: TextStyle(
                 fontSize: 14,
-                color: AppColors.textSecondary,
+                color: textSecondary,
               ),
             ),
           ],
@@ -350,7 +356,10 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
   }
 
   // ==================== ERROR ====================
-  Widget _buildError(AnnouncementProvider provider) {
+  Widget _buildError(AnnouncementProvider provider, bool isDark) {
+    final textPrimary = isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
+    final primaryColor = isDark ? AppColors.darkPrimary : AppColors.primary;
+
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -363,12 +372,12 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
               color: AppColors.error.withValues(alpha: 0.6),
             ),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               'Failed to load announcements',
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary,
+                color: textPrimary,
               ),
             ),
             const SizedBox(height: 16),
@@ -378,7 +387,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                 provider.refreshAnnouncements();
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
+                backgroundColor: primaryColor,
                 foregroundColor: Colors.white,
               ),
               child: const Text('Try Again'),
@@ -389,7 +398,6 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
     );
   }
 
-  // ==================== CATEGORY ICON ====================
   IconData _getCategoryIcon(String category) {
     switch (category) {
       case 'University':
@@ -409,23 +417,22 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
     }
   }
 
-  // ==================== CATEGORY COLOR ====================
   Color _getCategoryColor(String category) {
     switch (category) {
       case 'University':
-        return const Color(0xFF3F51B5);
+        return const Color(0xFF6366F1);
       case 'Department':
-        return const Color(0xFF009688);
+        return const Color(0xFF14B8A6);
       case 'Society':
-        return const Color(0xFFFF9800);
+        return const Color(0xFFD97706);
       case 'Academic':
-        return const Color(0xFF2196F3);
+        return const Color(0xFF2563EB);
       case 'Event':
-        return const Color(0xFF9C27B0);
+        return const Color(0xFFA855F7);
       case 'Important':
-        return const Color(0xFFF44336);
+        return const Color(0xFFEF4444);
       default:
-        return const Color(0xFF607D8B);
+        return const Color(0xFF6B7280);
     }
   }
 }

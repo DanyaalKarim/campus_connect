@@ -82,34 +82,43 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
   Future<void> _showRegistrationConfirmation() async {
     if (_event == null) return;
 
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final primaryColor = isDark ? AppColors.darkPrimary : AppColors.primary;
+    final textPrimary = isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
+    final textSecondary =
+        isDark ? AppColors.darkTextSecondary : AppColors.textSecondary;
+    final cardBg = isDark ? AppColors.darkSurfaceVariant : AppColors.background;
+
     final confirmed = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
       builder: (dialogContext) {
         return AlertDialog(
+          backgroundColor: isDark ? AppColors.darkSurface : AppColors.surface,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(20),
           ),
           title: Row(
             children: [
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.1),
+                  color: primaryColor.withValues(alpha: 0.15),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.how_to_reg_outlined,
-                  color: AppColors.primary,
+                  color: primaryColor,
                   size: 20,
                 ),
               ),
               const SizedBox(width: 12),
-              const Text(
+              Text(
                 'Confirm Registration',
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
+                  color: textPrimary,
                 ),
               ),
             ],
@@ -118,46 +127,49 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Are you sure you want to register for:',
                 style: TextStyle(
                   fontSize: 13,
-                  color: AppColors.textSecondary,
+                  color: textSecondary,
                 ),
               ),
               const SizedBox(height: 12),
               Container(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: AppColors.background,
-                  borderRadius: BorderRadius.circular(10),
+                  color: cardBg,
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       _event!.title,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
+                        color: textPrimary,
                       ),
                     ),
                     const SizedBox(height: 8),
                     _buildDialogInfoRow(
                       Icons.calendar_today_outlined,
                       '${_event!.formattedDate} • ${_event!.time}',
+                      textSecondary,
                     ),
                     const SizedBox(height: 4),
                     _buildDialogInfoRow(
                       Icons.location_on_outlined,
                       _event!.venue,
+                      textSecondary,
                     ),
                     if (_event!.organizerName.isNotEmpty) ...[
                       const SizedBox(height: 4),
                       _buildDialogInfoRow(
                         Icons.people_outline,
                         _event!.organizerName,
+                        textSecondary,
                       ),
                     ],
                   ],
@@ -168,12 +180,15 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Cancel'),
+              child: Text(
+                'Cancel',
+                style: TextStyle(color: textSecondary),
+              ),
             ),
             ElevatedButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
+                backgroundColor: primaryColor,
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 20,
@@ -201,17 +216,17 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
     }
   }
 
-  Widget _buildDialogInfoRow(IconData icon, String text) {
+  Widget _buildDialogInfoRow(IconData icon, String text, Color color) {
     return Row(
       children: [
-        Icon(icon, size: 14, color: AppColors.textSecondary),
+        Icon(icon, size: 14, color: color),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
             text,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
-              color: AppColors.textSecondary,
+              color: color,
             ),
           ),
         ),
@@ -260,20 +275,27 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
   Future<void> _showCancelConfirmation() async {
     if (_event == null) return;
 
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textPrimary = isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
+    final textSecondary =
+        isDark ? AppColors.darkTextSecondary : AppColors.textSecondary;
+    final cardBg = isDark ? AppColors.darkSurfaceVariant : AppColors.background;
+
     final confirmed = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
       builder: (dialogContext) {
         return AlertDialog(
+          backgroundColor: isDark ? AppColors.darkSurface : AppColors.surface,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(20),
           ),
           title: Row(
             children: [
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: AppColors.error.withValues(alpha: 0.1),
+                  color: AppColors.error.withValues(alpha: 0.15),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
@@ -283,11 +305,12 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                 ),
               ),
               const SizedBox(width: 12),
-              const Text(
+              Text(
                 'Cancel Registration',
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
+                  color: textPrimary,
                 ),
               ),
             ],
@@ -296,18 +319,18 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Are you sure you want to cancel your registration for:',
                 style: TextStyle(
                   fontSize: 13,
-                  color: AppColors.textSecondary,
+                  color: textSecondary,
                 ),
               ),
               const SizedBox(height: 12),
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: AppColors.background,
+                  color: cardBg,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Column(
@@ -315,16 +338,17 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                   children: [
                     Text(
                       _event!.title,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
+                        color: textPrimary,
                       ),
                     ),
                     const SizedBox(height: 8),
                     _buildDialogInfoRow(
                       Icons.calendar_today_outlined,
                       '${_event!.formattedDate} • ${_event!.time}',
+                      textSecondary,
                     ),
                   ],
                 ),
@@ -333,10 +357,10 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: AppColors.error.withValues(alpha: 0.08),
+                  color: AppColors.error.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
-                    color: AppColors.error.withValues(alpha: 0.2),
+                    color: AppColors.error.withValues(alpha: 0.3),
                   ),
                 ),
                 child: const Row(
@@ -365,7 +389,10 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Keep Registration'),
+              child: Text(
+                'Keep Registration',
+                style: TextStyle(color: textSecondary),
+              ),
             ),
             ElevatedButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
@@ -452,14 +479,24 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final primaryColor = isDark ? AppColors.darkPrimary : AppColors.primary;
+    final textPrimary = isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
+    final textSecondary =
+        isDark ? AppColors.darkTextSecondary : AppColors.textSecondary;
+    final cardBg = isDark ? AppColors.darkSurface : AppColors.surface;
+    final borderColor = isDark ? AppColors.darkDivider : AppColors.divider;
+
     if (_isLoading) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
+      return Scaffold(
+        backgroundColor: isDark ? AppColors.darkBackground : AppColors.background,
+        body: const Center(child: CircularProgressIndicator()),
       );
     }
 
     if (_errorMessage != null || _event == null) {
       return Scaffold(
+        backgroundColor: isDark ? AppColors.darkBackground : AppColors.background,
         appBar: AppBar(title: const Text('Event Details')),
         body: Center(
           child: Column(
@@ -469,7 +506,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
               const SizedBox(height: 16),
               Text(
                 _errorMessage ?? 'Event not found',
-                style: const TextStyle(fontSize: 16),
+                style: TextStyle(fontSize: 16, color: textPrimary),
               ),
               const SizedBox(height: 24),
               ElevatedButton(
@@ -485,16 +522,17 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
     final event = _event!;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: isDark ? AppColors.darkBackground : AppColors.background,
       body: CustomScrollView(
         slivers: [
           SliverAppBar(
             expandedHeight: 220,
             pinned: true,
-            backgroundColor: AppColors.primary,
+            backgroundColor:
+                isDark ? AppColors.darkBackground : AppColors.primary,
             foregroundColor: Colors.white,
             flexibleSpace: FlexibleSpaceBar(
-              background: _buildPosterHeader(event),
+              background: _buildPosterHeader(event, primaryColor, isDark),
             ),
           ),
           SliverToBoxAdapter(
@@ -507,10 +545,11 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                   const SizedBox(height: 12),
                   Text(
                     event.title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary,
+                      color: textPrimary,
+                      letterSpacing: -0.4,
                     ),
                   ),
                   const SizedBox(height: 20),
@@ -518,12 +557,22 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                     icon: Icons.calendar_today_outlined,
                     label: 'Date & Time',
                     value: '${event.formattedDate} • ${event.time}',
+                    cardBg: cardBg,
+                    borderColor: borderColor,
+                    textPrimary: textPrimary,
+                    textSecondary: textSecondary,
+                    primaryColor: primaryColor,
                   ),
                   const SizedBox(height: 12),
                   _buildInfoCard(
                     icon: Icons.location_on_outlined,
                     label: 'Venue',
                     value: event.venue,
+                    cardBg: cardBg,
+                    borderColor: borderColor,
+                    textPrimary: textPrimary,
+                    textSecondary: textSecondary,
+                    primaryColor: primaryColor,
                   ),
                   if (event.speaker.isNotEmpty) ...[
                     const SizedBox(height: 12),
@@ -531,6 +580,11 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                       icon: Icons.person_outline,
                       label: 'Speaker',
                       value: event.speaker,
+                      cardBg: cardBg,
+                      borderColor: borderColor,
+                      textPrimary: textPrimary,
+                      textSecondary: textSecondary,
+                      primaryColor: primaryColor,
                     ),
                   ],
                   const SizedBox(height: 12),
@@ -538,29 +592,48 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                     icon: Icons.people_outline,
                     label: 'Organizer',
                     value: event.organizerName,
+                    cardBg: cardBg,
+                    borderColor: borderColor,
+                    textPrimary: textPrimary,
+                    textSecondary: textSecondary,
+                    primaryColor: primaryColor,
                   ),
                   const SizedBox(height: 24),
-                  const Text(
+                  Text(
                     'About Event',
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary,
+                      color: textPrimary,
+                      letterSpacing: -0.2,
                     ),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     event.description,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       height: 1.6,
-                      color: AppColors.textSecondary,
+                      color: textSecondary,
                     ),
                   ),
                   const SizedBox(height: 24),
-                  _buildRegistrationStats(event),
+                  _buildRegistrationStats(
+                    event,
+                    cardBg,
+                    borderColor,
+                    textPrimary,
+                    textSecondary,
+                    primaryColor,
+                    isDark,
+                  ),
                   const SizedBox(height: 24),
-                  _buildDeadlineInfo(event),
+                  _buildDeadlineInfo(
+                    event,
+                    cardBg,
+                    textPrimary,
+                    textSecondary,
+                  ),
                   const SizedBox(height: 100),
                 ],
               ),
@@ -568,19 +641,24 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: _buildBottomButton(event),
+      bottomNavigationBar: _buildBottomButton(event, cardBg, primaryColor, textSecondary),
     );
   }
 
-  Widget _buildPosterHeader(EventModel event) {
+  Widget _buildPosterHeader(EventModel event, Color primaryColor, bool isDark) {
     if (event.posterUrl.isEmpty) {
       return Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(
-            colors: [
-              AppColors.primary,
-              AppColors.primary.withValues(alpha: 0.7),
-            ],
+            colors: isDark
+                ? [
+                    AppColors.darkPrimary.withValues(alpha: 0.8),
+                    AppColors.darkSurface,
+                  ]
+                : [
+                    AppColors.primary,
+                    AppColors.primaryDark,
+                  ],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
@@ -589,7 +667,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
           child: Icon(
             _getCategoryIcon(event.category),
             size: 80,
-            color: Colors.white.withValues(alpha: 0.6),
+            color: Colors.white.withValues(alpha: 0.8),
           ),
         ),
       );
@@ -600,7 +678,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
       fit: BoxFit.cover,
       errorBuilder: (context, error, stackTrace) {
         return Container(
-          color: AppColors.primary,
+          color: primaryColor,
           child: const Center(
             child: Icon(Icons.broken_image, size: 60, color: Colors.white),
           ),
@@ -632,23 +710,28 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
     required IconData icon,
     required String label,
     required String value,
+    required Color cardBg,
+    required Color borderColor,
+    required Color textPrimary,
+    required Color textSecondary,
+    required Color primaryColor,
   }) {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.divider),
+        color: cardBg,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: borderColor, width: 0.8),
       ),
       child: Row(
         children: [
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.1),
+              color: primaryColor.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(icon, size: 20, color: AppColors.primary),
+            child: Icon(icon, size: 20, color: primaryColor),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -657,19 +740,19 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
               children: [
                 Text(
                   label,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
-                    color: AppColors.textSecondary,
+                    color: textSecondary,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   value,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
+                    color: textPrimary,
                   ),
                 ),
               ],
@@ -680,16 +763,24 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
     );
   }
 
-  Widget _buildRegistrationStats(EventModel event) {
+  Widget _buildRegistrationStats(
+    EventModel event,
+    Color cardBg,
+    Color borderColor,
+    Color textPrimary,
+    Color textSecondary,
+    Color primaryColor,
+    bool isDark,
+  ) {
     final progress = event.registrationProgress;
     final percentage = (progress * 100).toStringAsFixed(0);
 
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.divider),
+        color: cardBg,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: borderColor, width: 0.8),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -697,12 +788,12 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
+              Text(
                 'Registration',
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
+                  color: textPrimary,
                 ),
               ),
               Text(
@@ -710,9 +801,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
-                  color: progress >= 0.9
-                      ? AppColors.error
-                      : AppColors.primary,
+                  color: progress >= 0.9 ? AppColors.error : primaryColor,
                 ),
               ),
             ],
@@ -723,19 +812,22 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
               _buildStatItem(
                 value: '${event.registeredCount}',
                 label: 'Registered',
-                color: AppColors.primary,
+                color: primaryColor,
+                textSecondary: textSecondary,
               ),
               const SizedBox(width: 16),
               _buildStatItem(
                 value: '${event.availableSeats}',
                 label: 'Seats Left',
                 color: AppColors.success,
+                textSecondary: textSecondary,
               ),
               const SizedBox(width: 16),
               _buildStatItem(
                 value: '${event.capacity}',
                 label: 'Capacity',
-                color: AppColors.textSecondary,
+                color: textSecondary,
+                textSecondary: textSecondary,
               ),
             ],
           ),
@@ -745,7 +837,9 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
             child: LinearProgressIndicator(
               value: progress,
               minHeight: 8,
-              backgroundColor: AppColors.divider,
+              backgroundColor: isDark
+                  ? AppColors.darkSurfaceVariant
+                  : AppColors.divider,
               valueColor: AlwaysStoppedAnimation<Color>(
                 progress >= 0.9
                     ? AppColors.error
@@ -764,6 +858,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
     required String value,
     required String label,
     required Color color,
+    required Color textSecondary,
   }) {
     return Expanded(
       child: Column(
@@ -779,9 +874,9 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
           const SizedBox(height: 2),
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
-              color: AppColors.textSecondary,
+              color: textSecondary,
             ),
           ),
         ],
@@ -789,20 +884,25 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
     );
   }
 
-  Widget _buildDeadlineInfo(EventModel event) {
+  Widget _buildDeadlineInfo(
+    EventModel event,
+    Color cardBg,
+    Color textPrimary,
+    Color textSecondary,
+  ) {
     final isPassed = event.isDeadlinePassed;
 
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: isPassed
-            ? AppColors.error.withValues(alpha: 0.08)
-            : AppColors.warning.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(12),
+            ? AppColors.error.withValues(alpha: 0.1)
+            : AppColors.warning.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: isPassed
-              ? AppColors.error.withValues(alpha: 0.2)
-              : AppColors.warning.withValues(alpha: 0.2),
+              ? AppColors.error.withValues(alpha: 0.3)
+              : AppColors.warning.withValues(alpha: 0.3),
         ),
       ),
       child: Row(
@@ -828,10 +928,10 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                 const SizedBox(height: 2),
                 Text(
                   event.formattedDeadline,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary,
+                    color: textPrimary,
                   ),
                 ),
               ],
@@ -843,7 +943,12 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
   }
 
   // ==================== BOTTOM BUTTON ====================
-  Widget _buildBottomButton(EventModel event) {
+  Widget _buildBottomButton(
+    EventModel event,
+    Color cardBg,
+    Color primaryColor,
+    Color textSecondary,
+  ) {
     String buttonText;
     bool isEnabled;
     Color buttonColor;
@@ -859,7 +964,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
     } else if (event.isPast) {
       buttonText = 'Event Completed';
       isEnabled = false;
-      buttonColor = AppColors.textSecondary;
+      buttonColor = textSecondary;
       buttonIcon = Icons.event_busy_outlined;
       onPressed = null;
     } else if (event.isFull) {
@@ -877,7 +982,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
     } else {
       buttonText = 'Register Now';
       isEnabled = true;
-      buttonColor = AppColors.primary;
+      buttonColor = primaryColor;
       buttonIcon = Icons.how_to_reg_outlined;
       onPressed = _showRegistrationConfirmation;
     }
@@ -885,10 +990,10 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: cardBg,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
+            color: Colors.black.withValues(alpha: 0.1),
             blurRadius: 10,
             offset: const Offset(0, -4),
           ),
@@ -906,33 +1011,33 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
               disabledBackgroundColor: buttonColor.withValues(alpha: 0.5),
               disabledForegroundColor: Colors.white,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(14),
               ),
               elevation: 0,
             ),
             child: _isRegistering
                 ? const SizedBox(
-              height: 22,
-              width: 22,
-              child: CircularProgressIndicator(
-                strokeWidth: 2.5,
-                color: Colors.white,
-              ),
-            )
+                    height: 22,
+                    width: 22,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      color: Colors.white,
+                    ),
+                  )
                 : Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(buttonIcon, size: 20),
-                const SizedBox(width: 8),
-                Text(
-                  buttonText,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(buttonIcon, size: 20),
+                      const SizedBox(width: 8),
+                      Text(
+                        buttonText,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-              ],
-            ),
           ),
         ),
       ),
@@ -965,23 +1070,23 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
   Color _getCategoryColor(String category) {
     switch (category) {
       case 'Seminars':
-        return const Color(0xFF3F51B5);
+        return const Color(0xFF6366F1);
       case 'Workshops':
-        return const Color(0xFF009688);
+        return const Color(0xFF14B8A6);
       case 'Competitions':
-        return const Color(0xFFFF5722);
+        return const Color(0xFFF97316);
       case 'Sports':
-        return const Color(0xFF4CAF50);
+        return const Color(0xFF10B981);
       case 'Career':
-        return const Color(0xFF9C27B0);
+        return const Color(0xFFA855F7);
       case 'Academic':
-        return const Color(0xFF2196F3);
+        return const Color(0xFF2563EB);
       case 'Society':
-        return const Color(0xFFFF9800);
+        return const Color(0xFFD97706);
       case 'Cultural':
-        return const Color(0xFFE91E63);
+        return const Color(0xFFEC4899);
       default:
-        return const Color(0xFF607D8B);
+        return const Color(0xFF6B7280);
     }
   }
 }

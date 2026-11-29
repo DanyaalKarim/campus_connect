@@ -39,7 +39,6 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
     super.dispose();
   }
 
-  // ==================== CHECK EXISTING FEEDBACK ====================
   Future<void> _checkExistingFeedback() async {
     final userId = FirebaseAuth.instance.currentUser?.uid;
     if (userId == null) {
@@ -73,7 +72,6 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
     }
   }
 
-  // ==================== SUBMIT FEEDBACK ====================
   Future<void> _submitFeedback() async {
     if (_rating == 0) {
       _showError('Please select a rating');
@@ -89,7 +87,6 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
     setState(() => _isSubmitting = true);
 
     try {
-      // Get student name
       final userDoc = await FirebaseFirestore.instance
           .collection('users')
           .doc(userId)
@@ -97,7 +94,6 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
       final studentName = userDoc.data()?['name'] ?? 'Student';
 
       if (_alreadySubmitted) {
-        // Update existing feedback
         final existing = await FirebaseFirestore.instance
             .collection('feedback')
             .where('eventId', isEqualTo: widget.eventId)
@@ -111,7 +107,6 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
           'updatedAt': FieldValue.serverTimestamp(),
         });
       } else {
-        // Create new feedback
         await FirebaseFirestore.instance.collection('feedback').add({
           'eventId': widget.eventId,
           'eventTitle': widget.eventTitle,
@@ -123,7 +118,6 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
           'createdAt': FieldValue.serverTimestamp(),
         });
 
-        // Update registration to mark feedback submitted
         final regSnapshot = await FirebaseFirestore.instance
             .collection('registrations')
             .where('eventId', isEqualTo: widget.eventId)
@@ -156,7 +150,6 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
     }
   }
 
-  // ==================== SHOW ERROR ====================
   void _showError(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -167,7 +160,6 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
     );
   }
 
-  // ==================== SHOW SUCCESS ====================
   void _showSuccess(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -180,14 +172,23 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final primaryColor = isDark ? AppColors.darkPrimary : AppColors.primary;
+    final cardBg = isDark ? AppColors.darkSurface : AppColors.surface;
+    final textPrimary = isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
+    final textSecondary =
+        isDark ? AppColors.darkTextSecondary : AppColors.textSecondary;
+    final borderColor = isDark ? AppColors.darkDivider : AppColors.divider;
+
     if (_isLoading) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
+      return Scaffold(
+        backgroundColor: isDark ? AppColors.darkBackground : AppColors.background,
+        body: const Center(child: CircularProgressIndicator()),
       );
     }
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: isDark ? AppColors.darkBackground : AppColors.background,
       appBar: AppBar(
         title: const Text('Give Feedback'),
         centerTitle: false,
@@ -199,41 +200,41 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // ==================== EVENT INFO ====================
+            // Event Info Container
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: AppColors.surface,
+                color: cardBg,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.divider),
+                border: Border.all(color: borderColor, width: 0.8),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'EVENT',
                     style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.textSecondary,
+                      color: textSecondary,
                       letterSpacing: 1,
                     ),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     widget.eventTitle,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary,
+                      color: textPrimary,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     'By ${widget.organizerName}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: AppColors.textSecondary,
+                      color: textSecondary,
                     ),
                   ),
                 ],
@@ -242,25 +243,24 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
 
             const SizedBox(height: 24),
 
-            // ==================== RATING ====================
-            const Text(
+            Text(
               'How was the event?',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
+                color: textPrimary,
               ),
             ),
 
             const SizedBox(height: 6),
 
-            const Text(
+            Text(
               'Tap to rate',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13,
-                color: AppColors.textSecondary,
+                color: textSecondary,
               ),
             ),
 
@@ -284,7 +284,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                       size: 48,
                       color: starIndex <= _rating
                           ? const Color(0xFFFFB300)
-                          : AppColors.textSecondary.withValues(alpha: 0.4),
+                          : textSecondary.withValues(alpha: 0.4),
                     ),
                   ),
                 );
@@ -293,29 +293,25 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
 
             const SizedBox(height: 8),
 
-            // Rating Label
             Center(
               child: Text(
                 _getRatingLabel(),
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: _rating > 0
-                      ? AppColors.primary
-                      : AppColors.textSecondary,
+                  color: _rating > 0 ? primaryColor : textSecondary,
                 ),
               ),
             ),
 
             const SizedBox(height: 32),
 
-            // ==================== COMMENT ====================
-            const Text(
+            Text(
               'Additional Comments (Optional)',
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary,
+                color: textPrimary,
               ),
             ),
 
@@ -325,26 +321,27 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
               controller: _commentController,
               maxLines: 5,
               maxLength: 500,
+              style: TextStyle(color: textPrimary),
               decoration: InputDecoration(
                 hintText: 'What did you like about the event?',
-                hintStyle: const TextStyle(
+                hintStyle: TextStyle(
                   fontSize: 14,
-                  color: AppColors.textSecondary,
+                  color: textSecondary,
                 ),
                 filled: true,
-                fillColor: AppColors.surface,
+                fillColor: cardBg,
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: AppColors.divider),
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(color: borderColor),
                 ),
                 enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: AppColors.divider),
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(color: borderColor),
                 ),
                 focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(14),
                   borderSide: BorderSide(
-                    color: AppColors.primary,
+                    color: primaryColor,
                     width: 1.5,
                   ),
                 ),
@@ -353,49 +350,48 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
 
             const SizedBox(height: 24),
 
-            // ==================== SUBMIT BUTTON ====================
             SizedBox(
               height: 52,
               child: ElevatedButton(
                 onPressed: _isSubmitting ? null : _submitFeedback,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
+                  backgroundColor: primaryColor,
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(14),
                   ),
                   elevation: 0,
                 ),
                 child: _isSubmitting
                     ? const SizedBox(
-                  height: 22,
-                  width: 22,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.5,
-                    color: Colors.white,
-                  ),
-                )
+                        height: 22,
+                        width: 22,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.5,
+                          color: Colors.white,
+                        ),
+                      )
                     : Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      _alreadySubmitted
-                          ? Icons.update
-                          : Icons.send_rounded,
-                      size: 20,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      _alreadySubmitted
-                          ? 'Update Feedback'
-                          : 'Submit Feedback',
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            _alreadySubmitted
+                                ? Icons.update
+                                : Icons.send_rounded,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            _alreadySubmitted
+                                ? 'Update Feedback'
+                                : 'Submit Feedback',
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                  ],
-                ),
               ),
             ),
 
@@ -406,7 +402,6 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
     );
   }
 
-  // ==================== RATING LABEL ====================
   String _getRatingLabel() {
     switch (_rating) {
       case 1:

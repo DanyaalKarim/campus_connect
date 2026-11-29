@@ -23,8 +23,17 @@ class QrTicketScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final primaryColor = isDark ? AppColors.darkPrimary : AppColors.primary;
+    final cardBg = isDark ? AppColors.darkSurface : Colors.white;
+    final textPrimary = isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
+    final textSecondary =
+        isDark ? AppColors.darkTextSecondary : AppColors.textSecondary;
+    final dividerColor = isDark ? AppColors.darkDivider : AppColors.divider;
+    final bgColor = isDark ? AppColors.darkBackground : AppColors.background;
+
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: bgColor,
       appBar: AppBar(
         title: const Text('My Ticket'),
         centerTitle: true,
@@ -39,12 +48,20 @@ class QrTicketScreen extends StatelessWidget {
               const SizedBox(height: 8),
 
               // ==================== TICKET CARD ====================
-              _buildTicketCard(),
+              _buildTicketCard(
+                cardBg: cardBg,
+                primaryColor: primaryColor,
+                textPrimary: textPrimary,
+                textSecondary: textSecondary,
+                dividerColor: dividerColor,
+                bgColor: bgColor,
+                isDark: isDark,
+              ),
 
               const SizedBox(height: 20),
 
               // ==================== INFO ====================
-              _buildInfoBox(),
+              _buildInfoBox(primaryColor, textPrimary, isDark),
 
               const SizedBox(height: 24),
             ],
@@ -55,15 +72,23 @@ class QrTicketScreen extends StatelessWidget {
   }
 
   // ==================== TICKET CARD ====================
-  Widget _buildTicketCard() {
+  Widget _buildTicketCard({
+    required Color cardBg,
+    required Color primaryColor,
+    required Color textPrimary,
+    required Color textSecondary,
+    required Color dividerColor,
+    required Color bgColor,
+    required bool isDark,
+  }) {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
+        color: cardBg,
+        borderRadius: BorderRadius.circular(22),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.08),
+            color: Colors.black.withValues(alpha: isDark ? 0.4 : 0.08),
             blurRadius: 20,
             offset: const Offset(0, 6),
           ),
@@ -71,7 +96,7 @@ class QrTicketScreen extends StatelessWidget {
       ),
       child: Column(
         children: [
-          // ==================== HEADER ====================
+          // Header
           Container(
             padding: const EdgeInsets.symmetric(
               horizontal: 20,
@@ -79,16 +104,21 @@ class QrTicketScreen extends StatelessWidget {
             ),
             decoration: BoxDecoration(
               gradient: LinearGradient(
-                colors: [
-                  AppColors.primary,
-                  AppColors.primary.withValues(alpha: 0.8),
-                ],
+                colors: isDark
+                    ? [
+                        AppColors.darkPrimary,
+                        AppColors.darkSurfaceVariant,
+                      ]
+                    : [
+                        AppColors.primary,
+                        AppColors.primaryDark,
+                      ],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
               borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(20),
-                topRight: Radius.circular(20),
+                topLeft: Radius.circular(22),
+                topRight: Radius.circular(22),
               ),
             ),
             child: Row(
@@ -137,37 +167,45 @@ class QrTicketScreen extends StatelessWidget {
             ),
           ),
 
-          // ==================== BODY ====================
+          // Body
           Padding(
             padding: const EdgeInsets.all(24),
             child: Column(
               children: [
-                // Student Info
-                _buildInfoRow(label: 'NAME', value: studentName),
+                _buildInfoRow(
+                  label: 'NAME',
+                  value: studentName,
+                  textPrimary: textPrimary,
+                  textSecondary: textSecondary,
+                ),
                 const SizedBox(height: 14),
-                _buildInfoRow(label: 'STUDENT ID', value: studentNumber),
+                _buildInfoRow(
+                  label: 'STUDENT ID',
+                  value: studentNumber,
+                  textPrimary: textPrimary,
+                  textSecondary: textSecondary,
+                ),
                 const SizedBox(height: 20),
 
-                // Divider with notches
-                _buildDashedDivider(),
+                _buildDashedDivider(bgColor, dividerColor),
 
                 const SizedBox(height: 20),
 
-                // QR Code
+                // QR Code Container
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(16),
                     border: Border.all(
-                      color: AppColors.divider,
+                      color: dividerColor,
                       width: 1.5,
                     ),
                   ),
                   child: QrImageView(
                     data: qrCode,
                     version: QrVersions.auto,
-                    size: 220,
+                    size: 200,
                     backgroundColor: Colors.white,
                     eyeStyle: const QrEyeStyle(
                       eyeShape: QrEyeShape.square,
@@ -182,12 +220,11 @@ class QrTicketScreen extends StatelessWidget {
 
                 const SizedBox(height: 12),
 
-                // Ticket Code
                 Text(
                   qrCode,
-                  style: const TextStyle(
-                    fontSize: 10,
-                    color: AppColors.textSecondary,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: textSecondary,
                     letterSpacing: 0.5,
                     fontFamily: 'monospace',
                   ),
@@ -196,7 +233,6 @@ class QrTicketScreen extends StatelessWidget {
 
                 const SizedBox(height: 20),
 
-                // Status Badge
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 14,
@@ -206,15 +242,15 @@ class QrTicketScreen extends StatelessWidget {
                     color: AppColors.success.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(20),
                   ),
-                  child: Row(
+                  child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.check_circle,
                         size: 16,
                         color: AppColors.success,
                       ),
-                      const SizedBox(width: 6),
+                      SizedBox(width: 6),
                       Text(
                         'REGISTERED',
                         style: TextStyle(
@@ -235,8 +271,12 @@ class QrTicketScreen extends StatelessWidget {
     );
   }
 
-  // ==================== INFO ROW ====================
-  Widget _buildInfoRow({required String label, required String value}) {
+  Widget _buildInfoRow({
+    required String label,
+    required String value,
+    required Color textPrimary,
+    required Color textSecondary,
+  }) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -244,9 +284,9 @@ class QrTicketScreen extends StatelessWidget {
           width: 90,
           child: Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
-              color: AppColors.textSecondary,
+              color: textSecondary,
               fontWeight: FontWeight.w600,
               letterSpacing: 0.8,
             ),
@@ -255,10 +295,10 @@ class QrTicketScreen extends StatelessWidget {
         Expanded(
           child: Text(
             value.isEmpty ? '-' : value,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,
-              color: AppColors.textPrimary,
+              color: textPrimary,
             ),
           ),
         ),
@@ -266,21 +306,17 @@ class QrTicketScreen extends StatelessWidget {
     );
   }
 
-  // ==================== DASHED DIVIDER ====================
-  Widget _buildDashedDivider() {
+  Widget _buildDashedDivider(Color bgColor, Color dividerColor) {
     return Row(
       children: [
-        // Left notch
         Container(
           width: 20,
           height: 20,
-          decoration: const BoxDecoration(
-            color: AppColors.background,
+          decoration: BoxDecoration(
+            color: bgColor,
             shape: BoxShape.circle,
           ),
         ),
-
-        // Dashed line
         Expanded(
           child: LayoutBuilder(
             builder: (context, constraints) {
@@ -291,20 +327,18 @@ class QrTicketScreen extends StatelessWidget {
                   return Container(
                     width: 4,
                     height: 1.5,
-                    color: AppColors.divider,
+                    color: dividerColor,
                   );
                 }),
               );
             },
           ),
         ),
-
-        // Right notch
         Container(
           width: 20,
           height: 20,
-          decoration: const BoxDecoration(
-            color: AppColors.background,
+          decoration: BoxDecoration(
+            color: bgColor,
             shape: BoxShape.circle,
           ),
         ),
@@ -312,15 +346,14 @@ class QrTicketScreen extends StatelessWidget {
     );
   }
 
-  // ==================== INFO BOX ====================
-  Widget _buildInfoBox() {
+  Widget _buildInfoBox(Color primaryColor, Color textPrimary, bool isDark) {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.primary.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(12),
+        color: primaryColor.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: AppColors.primary.withValues(alpha: 0.2),
+          color: primaryColor.withValues(alpha: 0.25),
         ),
       ),
       child: Row(
@@ -328,15 +361,15 @@ class QrTicketScreen extends StatelessWidget {
           Icon(
             Icons.info_outline,
             size: 20,
-            color: AppColors.primary,
+            color: primaryColor,
           ),
           const SizedBox(width: 10),
-          const Expanded(
+          Expanded(
             child: Text(
               'Show this QR code at the event entrance for attendance scanning',
               style: TextStyle(
                 fontSize: 12,
-                color: AppColors.textPrimary,
+                color: textPrimary,
                 height: 1.4,
               ),
             ),
