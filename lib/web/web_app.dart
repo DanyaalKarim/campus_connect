@@ -1,0 +1,144 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../providers/auth_provider.dart';
+import 'layouts/admin_shell.dart';
+import 'providers/admin_provider.dart';
+import 'screens/admin/login_screen.dart';
+
+/// Web-only root. Mobile keeps using SplashScreen in main.dart.
+class WebApp extends StatefulWidget {
+  const WebApp({super.key});
+
+  @override
+  State<WebApp> createState() => _WebAppState();
+}
+
+class _WebAppState extends State<WebApp> {
+  bool _initializing = true;
+
+  @override
+  void initState() {
+    super.initState();
+    context.read<AuthProvider>().initialize().whenComplete(() {
+      if (mounted) setState(() => _initializing = false);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<AuthProvider>(
+      builder: (context, auth, _) {
+        if (_initializing || (auth.isLoading && auth.user == null)) {
+          return const Scaffold(
+            body: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CircularProgressIndicator(),
+                  SizedBox(height: 14),
+                  Text(
+                    'Checking session…',
+                    style: TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+
+        if (!auth.isLoggedIn) return const AdminLoginScreen();
+
+        if (auth.userRole != 'admin') {
+          return _WebAccessDenied(
+            name: auth.getUserName(),
+            email: auth.user?.email ?? '',
+            onLogout: auth.logout,
+          );
+        }
+
+        return ChangeNotifierProvider<AdminProvider>(
+          create: (_) => AdminProvider(authProvider: auth),
+          child: const AdminShell(),
+        );
+      },
+    );
+  }
+}
+
+class _WebAccessDenied extends StatelessWidget {
+  final String name;
+  final String email;
+  final Future<void> Function() onLogout;
+
+  const _WebAccessDenied({
+    required this.name,
+    required this.email,
+    required this.onLogout,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF6F8FB),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 460),
+          child: Card(
+            margin: const EdgeInsets.all(24),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            child: Padding(
+              padding: const EdgeInsets.all(32),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFFEF3C7),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(Icons.lock_outline,
+                        size: 28, color: Color(0xFFB45309)),
+                  ),
+                  const SizedBox(height: 20),
+                  const Text(
+                    'Admin access required',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                        fontSize: 19,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF17233A)),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'Signed in as $name ($email). This account does not have '
+                    'administrator privileges, so the admin console is not '
+                    'available. The organizer web console is not part of this '
+                    'release.',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                        fontSize: 13,
+                        height: 1.6,
+                        color: Color(0xFF64748B)),
+                  ),
+                  const SizedBox(height: 24),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 44,
+                    child: OutlinedButton.icon(
+                      onPressed: onLogout,
+                      icon: const Icon(Icons.logout_rounded, size: 17),
+                      label: const Text('Sign out'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

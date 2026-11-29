@@ -1,6 +1,7 @@
 import 'services/notification_service.dart';
 import 'providers/announcement_provider.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/gestures.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';    // ✅ YE IMPORT ADD KARO
@@ -11,6 +12,7 @@ import 'providers/auth_provider.dart';
 import 'providers/event_provider.dart';
 import 'theme/app_theme.dart';
 import 'screens/splash/splash_screen.dart';
+import 'web/web_app.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -60,7 +62,7 @@ class CampusConnectApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         theme: AppTheme.lightTheme,
         scrollBehavior: const AppScrollBehavior(),
-        home: const SplashScreen(),
+        home: kIsWeb ? const WebApp() : const SplashScreen(),
         routes: {
           '/login': (context) => const SplashScreen(),
         },
