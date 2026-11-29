@@ -39,6 +39,47 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _handleLogout() async {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textPrimary = isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
+    final textSecondary =
+        isDark ? AppColors.darkTextSecondary : AppColors.textSecondary;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: isDark ? AppColors.darkSurface : AppColors.surface,
+        title: Text(
+          'Logout',
+          style: TextStyle(color: textPrimary, fontWeight: FontWeight.bold),
+        ),
+        content: Text(
+          'Are you sure you want to logout?',
+          style: TextStyle(color: textSecondary),
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text('Cancel', style: TextStyle(color: textSecondary)),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.error,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Logout'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+
+    if (!mounted) return;
+
     final authProvider = context.read<AuthProvider>();
     await authProvider.logout();
 
@@ -46,12 +87,14 @@ class _HomeScreenState extends State<HomeScreen> {
 
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const LoginScreen()),
-          (route) => false,
+      (route) => false,
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     final screens = [
       _HomeTab(
         onLogout: _handleLogout,
@@ -73,14 +116,18 @@ class _HomeScreenState extends State<HomeScreen> {
         currentIndex: _currentIndex,
         onTap: _switchTab,
         type: BottomNavigationBarType.fixed,
-        backgroundColor: AppColors.surface,
-        selectedItemColor: AppColors.primary,
-        unselectedItemColor: AppColors.textSecondary,
+        backgroundColor: isDark ? AppColors.darkSurface : AppColors.surface,
+        selectedItemColor: isDark ? AppColors.darkPrimary : AppColors.primary,
+        unselectedItemColor:
+            isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,
         selectedLabelStyle: const TextStyle(
           fontSize: 11,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w700,
         ),
-        unselectedLabelStyle: const TextStyle(fontSize: 11),
+        unselectedLabelStyle: const TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w500,
+        ),
         items: const [
           BottomNavigationBarItem(
             icon: Icon(Icons.home_outlined),
@@ -127,6 +174,7 @@ class _HomeTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final authProvider = context.watch<AuthProvider>();
     final eventProvider = context.watch<EventProvider>();
     final announcementProvider = context.watch<AnnouncementProvider>();
@@ -134,59 +182,100 @@ class _HomeTab extends StatelessWidget {
     final userName = authProvider.getUserName();
     final upcomingEvents = eventProvider.getUpcomingEvents(limit: 3);
     final recentAnnouncements =
-    announcementProvider.getRecentAnnouncements(limit: 3);
+        announcementProvider.getRecentAnnouncements(limit: 3);
+
+    final textPrimary = isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
+    final textSecondary =
+        isDark ? AppColors.darkTextSecondary : AppColors.textSecondary;
+    final primaryColor = isDark ? AppColors.darkPrimary : AppColors.primary;
+
+    // Responsive horizontal padding based on screen width percentage
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final horizontalPad = screenWidth * 0.04;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: isDark ? AppColors.darkBackground : AppColors.background,
       body: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           SliverAppBar(
             floating: true,
-            backgroundColor: AppColors.primary,
+            backgroundColor:
+                isDark ? AppColors.darkBackground : AppColors.primary,
             foregroundColor: Colors.white,
             elevation: 0,
-            title: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'Hello, $userName!',
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const Text(
-                  'Welcome to CampusConnect',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.normal,
-                  ),
-                ),
-              ],
+            scrolledUnderElevation: 0,
+            title: LayoutBuilder(
+              builder: (context, constraints) {
+                return Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'Hello, $userName!',
+                            style: TextStyle(
+                              fontSize: screenWidth < 360 ? 16 : 18,
+                              fontWeight: FontWeight.bold,
+                              color: isDark ? AppColors.darkTextPrimary : Colors.white,
+                              letterSpacing: -0.3,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          Text(
+                            'Welcome to CampusConnect',
+                            style: TextStyle(
+                              fontSize: screenWidth < 360 ? 11 : 12,
+                              fontWeight: FontWeight.normal,
+                              color: isDark
+                                  ? AppColors.darkTextSecondary
+                                  : Colors.white.withValues(alpha: 0.85),
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
             actions: [
               IconButton(
-                icon: const Icon(Icons.notifications_outlined),
+                icon: Icon(
+                  Icons.notifications_outlined,
+                  color: isDark ? AppColors.darkTextPrimary : Colors.white,
+                ),
                 onPressed: () {},
               ),
               IconButton(
-                icon: const Icon(Icons.logout),
+                icon: Icon(
+                  Icons.logout,
+                  color: isDark ? AppColors.darkTextPrimary : Colors.white,
+                ),
                 onPressed: onLogout,
               ),
             ],
           ),
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-              child: _buildWelcomeCard(),
+              padding: EdgeInsets.fromLTRB(horizontalPad, 16, horizontalPad, 8),
+              child: _buildWelcomeCard(isDark, primaryColor, horizontalPad),
             ),
           ),
           SliverToBoxAdapter(
-            child: _buildSectionHeader(
-              title: 'Upcoming Events',
-              onViewAll: onViewAllEvents,
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: horizontalPad),
+              child: _buildSectionHeader(
+                title: 'Upcoming Events',
+                onViewAll: onViewAllEvents,
+                textColor: textPrimary,
+                primaryColor: primaryColor,
+              ),
             ),
           ),
           if (eventProvider.isLoading && eventProvider.events.isEmpty)
@@ -198,37 +287,51 @@ class _HomeTab extends StatelessWidget {
             )
           else if (upcomingEvents.isEmpty)
             SliverToBoxAdapter(
-              child: _buildEmptyCard(
-                icon: Icons.event_busy_outlined,
-                title: 'No upcoming events',
-                subtitle: 'Check back later',
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: horizontalPad),
+                child: _buildEmptyCard(
+                  icon: Icons.event_busy_outlined,
+                  title: 'No upcoming events',
+                  subtitle: 'Check back later',
+                  isDark: isDark,
+                  textPrimary: textPrimary,
+                  textSecondary: textSecondary,
+                ),
               ),
             )
           else
             SliverList(
               delegate: SliverChildBuilderDelegate(
-                    (context, index) {
+                (context, index) {
                   final event = upcomingEvents[index];
-                  return EventCard(
-                    event: event,
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) =>
-                              EventDetailsScreen(eventId: event.eventId),
-                        ),
-                      );
-                    },
+                  return Padding(
+                    padding: EdgeInsets.symmetric(horizontal: horizontalPad),
+                    child: EventCard(
+                      event: event,
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                EventDetailsScreen(eventId: event.eventId),
+                          ),
+                        );
+                      },
+                    ),
                   );
                 },
                 childCount: upcomingEvents.length,
               ),
             ),
           SliverToBoxAdapter(
-            child: _buildSectionHeader(
-              title: 'Latest Announcements',
-              onViewAll: onViewAllAnnouncements,
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: horizontalPad),
+              child: _buildSectionHeader(
+                title: 'Latest Announcements',
+                onViewAll: onViewAllAnnouncements,
+                textColor: textPrimary,
+                primaryColor: primaryColor,
+              ),
             ),
           ),
           if (announcementProvider.isLoading &&
@@ -241,18 +344,32 @@ class _HomeTab extends StatelessWidget {
             )
           else if (recentAnnouncements.isEmpty)
             SliverToBoxAdapter(
-              child: _buildEmptyCard(
-                icon: Icons.campaign_outlined,
-                title: 'No announcements yet',
-                subtitle: 'Check back later',
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: horizontalPad),
+                child: _buildEmptyCard(
+                  icon: Icons.campaign_outlined,
+                  title: 'No announcements yet',
+                  subtitle: 'Check back later',
+                  isDark: isDark,
+                  textPrimary: textPrimary,
+                  textSecondary: textSecondary,
+                ),
               ),
             )
           else
             SliverList(
               delegate: SliverChildBuilderDelegate(
-                    (context, index) {
+                (context, index) {
                   final announcement = recentAnnouncements[index];
-                  return _buildAnnouncementMiniCard(announcement);
+                  return Padding(
+                    padding: EdgeInsets.symmetric(horizontal: horizontalPad),
+                    child: _buildAnnouncementMiniCard(
+                      announcement,
+                      isDark,
+                      textPrimary,
+                      textSecondary,
+                    ),
+                  );
                 },
                 childCount: recentAnnouncements.length,
               ),
@@ -265,24 +382,32 @@ class _HomeTab extends StatelessWidget {
     );
   }
 
-  Widget _buildWelcomeCard() {
+  Widget _buildWelcomeCard(bool isDark, Color primaryColor, double horizontalPad) {
     return Container(
-      padding: const EdgeInsets.all(18),
+      width: double.infinity,
+      padding: EdgeInsets.all(horizontalPad * 1.2),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [
-            AppColors.primary,
-            AppColors.primary.withValues(alpha: 0.8),
-          ],
+          colors: isDark
+              ? [
+                  AppColors.darkSurface,
+                  AppColors.darkSurfaceVariant,
+                ]
+              : [
+                  AppColors.primary,
+                  AppColors.primaryDark,
+                ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(22),
         boxShadow: [
           BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.3),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
+            color: isDark
+                ? Colors.black.withValues(alpha: 0.4)
+                : AppColors.primary.withValues(alpha: 0.25),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
           ),
         ],
       ),
@@ -298,30 +423,35 @@ class _HomeTab extends StatelessWidget {
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
                     color: Colors.white,
+                    letterSpacing: -0.3,
                   ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 6),
                 Text(
-                  'Browse and register for upcoming events at your university',
+                  'Browse and register for upcoming university events and workshops',
                   style: TextStyle(
                     fontSize: 12,
-                    color: Colors.white.withValues(alpha: 0.9),
+                    color: Colors.white.withValues(alpha: 0.88),
                     height: 1.4,
                   ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),
           ),
           const SizedBox(width: 12),
           Container(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.2),
+              color: Colors.white.withValues(alpha: 0.18),
               shape: BoxShape.circle,
             ),
             child: const Icon(
-              Icons.explore_outlined,
-              size: 32,
+              Icons.explore_rounded,
+              size: 28,
               color: Colors.white,
             ),
           ),
@@ -333,18 +463,25 @@ class _HomeTab extends StatelessWidget {
   Widget _buildSectionHeader({
     required String title,
     required VoidCallback onViewAll,
+    required Color textColor,
+    required Color primaryColor,
   }) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+      padding: const EdgeInsets.fromLTRB(0, 20, 0, 8),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            title,
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: AppColors.textPrimary,
+          Expanded(
+            child: Text(
+              title,
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.bold,
+                color: textColor,
+                letterSpacing: -0.3,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
           TextButton(
@@ -354,12 +491,12 @@ class _HomeTab extends StatelessWidget {
               minimumSize: const Size(0, 32),
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
-            child: const Text(
+            child: Text(
               'View All',
               style: TextStyle(
                 fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: AppColors.primary,
+                fontWeight: FontWeight.w700,
+                color: primaryColor,
               ),
             ),
           ),
@@ -368,22 +505,35 @@ class _HomeTab extends StatelessWidget {
     );
   }
 
-  Widget _buildAnnouncementMiniCard(AnnouncementModel announcement) {
+  Widget _buildAnnouncementMiniCard(
+    AnnouncementModel announcement,
+    bool isDark,
+    Color textPrimary,
+    Color textSecondary,
+  ) {
     final color = _getCategoryColor(announcement.category);
     final icon = _getCategoryIcon(announcement.category);
+    final cardBg = isDark ? AppColors.darkSurface : AppColors.surface;
 
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      margin: const EdgeInsets.symmetric(vertical: 5),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
+        color: cardBg,
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: announcement.isImportant
-              ? AppColors.error.withValues(alpha: 0.3)
-              : AppColors.divider,
-          width: announcement.isImportant ? 1.5 : 1,
+              ? AppColors.error.withValues(alpha: 0.4)
+              : (isDark ? AppColors.darkDivider : Colors.transparent),
+          width: announcement.isImportant ? 1.5 : 0.8,
         ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Row(
         children: [
@@ -392,7 +542,7 @@ class _HomeTab extends StatelessWidget {
             height: 40,
             decoration: BoxDecoration(
               color: color.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(icon, size: 20, color: color),
           ),
@@ -403,13 +553,17 @@ class _HomeTab extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Text(
-                      announcement.category.toUpperCase(),
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        color: color,
-                        letterSpacing: 0.5,
+                    Flexible(
+                      child: Text(
+                        announcement.category.toUpperCase(),
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: color,
+                          letterSpacing: 0.5,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                     if (announcement.isImportant) ...[
@@ -421,7 +575,7 @@ class _HomeTab extends StatelessWidget {
                         ),
                         decoration: BoxDecoration(
                           color: AppColors.error,
-                          borderRadius: BorderRadius.circular(3),
+                          borderRadius: BorderRadius.circular(4),
                         ),
                         child: const Text(
                           'IMPORTANT',
@@ -438,20 +592,20 @@ class _HomeTab extends StatelessWidget {
                 const SizedBox(height: 3),
                 Text(
                   announcement.title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.bold,
+                    color: textPrimary,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: 3),
+                const SizedBox(height: 2),
                 Text(
                   announcement.description,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
-                    color: AppColors.textSecondary,
+                    color: textSecondary,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -462,9 +616,10 @@ class _HomeTab extends StatelessWidget {
           const SizedBox(width: 8),
           Text(
             announcement.timeAgo,
-            style: const TextStyle(
-              fontSize: 10,
-              color: AppColors.textSecondary,
+            style: TextStyle(
+              fontSize: 11,
+              color: textSecondary,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ],
@@ -476,38 +631,42 @@ class _HomeTab extends StatelessWidget {
     required IconData icon,
     required String title,
     required String subtitle,
+    required bool isDark,
+    required Color textPrimary,
+    required Color textSecondary,
   }) {
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16),
+      width: double.infinity,
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.divider),
+        color: isDark ? AppColors.darkSurface : AppColors.surface,
+        borderRadius: BorderRadius.circular(18),
       ),
       child: Column(
         children: [
           Icon(
             icon,
-            size: 50,
-            color: AppColors.textSecondary.withValues(alpha: 0.4),
+            size: 48,
+            color: textSecondary.withValues(alpha: 0.5),
           ),
           const SizedBox(height: 10),
           Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: AppColors.textPrimary,
+              fontWeight: FontWeight.bold,
+              color: textPrimary,
             ),
+            textAlign: TextAlign.center,
           ),
           const SizedBox(height: 4),
           Text(
             subtitle,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
-              color: AppColors.textSecondary,
+              color: textSecondary,
             ),
+            textAlign: TextAlign.center,
           ),
         ],
       ),
@@ -536,19 +695,19 @@ class _HomeTab extends StatelessWidget {
   Color _getCategoryColor(String category) {
     switch (category) {
       case 'University':
-        return const Color(0xFF3F51B5);
+        return const Color(0xFF6366F1);
       case 'Department':
-        return const Color(0xFF009688);
+        return const Color(0xFF14B8A6);
       case 'Society':
-        return const Color(0xFFFF9800);
+        return const Color(0xFFD97706);
       case 'Academic':
-        return const Color(0xFF2196F3);
+        return const Color(0xFF2563EB);
       case 'Event':
-        return const Color(0xFF9C27B0);
+        return const Color(0xFFA855F7);
       case 'Important':
-        return const Color(0xFFF44336);
+        return const Color(0xFFEF4444);
       default:
-        return const Color(0xFF607D8B);
+        return const Color(0xFF6B7280);
     }
   }
 }
