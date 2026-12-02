@@ -5,11 +5,19 @@ import '../../providers/organizer_provider.dart';
 import '../../theme/admin_theme.dart';
 
 /// Opens the create-event dialog. Returns true when the event was saved.
+///
+/// The dialog is pushed on the root navigator, above the organizer shell, so
+/// the provider is handed to it explicitly instead of being looked up from a
+/// context that cannot see it.
 Future<bool> showOrganizerEventForm(BuildContext context) async {
+  final provider = context.read<OrganizerProvider>();
   final created = await showDialog<bool>(
     context: context,
     barrierDismissible: false,
-    builder: (_) => const _OrganizerEventFormDialog(),
+    builder: (_) => ChangeNotifierProvider<OrganizerProvider>.value(
+      value: provider,
+      child: const _OrganizerEventFormDialog(),
+    ),
   );
   return created ?? false;
 }
