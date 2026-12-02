@@ -117,12 +117,16 @@ class AuthProvider extends ChangeNotifier {
   // ==================== LOGOUT ====================
   Future<void> logout() async {
     _setLoading(true);
-    await _authService.logout();
-
-    _user = null;
-    _userData = null;
-    _errorMessage = null;
-    _setLoading(false);
+    try {
+      await _authService.logout();
+    } finally {
+      // Always clear local state so the UI can never stay stuck signed in,
+      // even if the platform sign-out call fails.
+      _user = null;
+      _userData = null;
+      _errorMessage = null;
+      _setLoading(false);
+    }
   }
 
   // ==================== RESET PASSWORD ====================

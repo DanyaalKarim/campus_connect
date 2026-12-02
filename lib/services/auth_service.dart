@@ -112,9 +112,23 @@ class AuthService {
   }
 
   // ==================== LOGOUT ====================
+  /// Ends the Firebase session. Google sign-out runs afterwards and is
+  /// best-effort: on web the Google SDK is never initialized (there is no
+  /// `google-signin-client_id` meta tag), so `signOut()` throws there and used
+  /// to abort logout before Firebase was signed out, leaving the user stuck
+  /// inside the dashboard.
   Future<void> logout() async {
-    await _googleSignIn.signOut();
-    await _auth.signOut();
+    try {
+      await _auth.signOut();
+    } catch (_) {
+      // Nothing more to do here; callers clear local state regardless.
+    }
+
+    try {
+      await _googleSignIn.signOut();
+    } catch (_) {
+      // No Google session to clear on this platform.
+    }
   }
 
   // ==================== GET USER DATA ====================
