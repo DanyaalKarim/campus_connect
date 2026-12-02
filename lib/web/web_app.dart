@@ -3,7 +3,9 @@ import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
 import 'layouts/admin_shell.dart';
+import 'layouts/organizer_shell.dart';
 import 'providers/admin_provider.dart';
+import 'providers/organizer_provider.dart';
 import 'screens/admin/login_screen.dart';
 import 'theme/admin_theme.dart';
 
@@ -50,10 +52,18 @@ class _WebAppState extends State<WebApp> {
 
         if (!auth.isLoggedIn) return const AdminLoginScreen();
 
+        if (auth.userRole == 'organizer') {
+          return ChangeNotifierProvider<OrganizerProvider>(
+            create: (_) => OrganizerProvider(authProvider: auth),
+            child: const OrganizerShell(),
+          );
+        }
+
         if (auth.userRole != 'admin') {
           return _WebAccessDenied(
             name: auth.getUserName(),
             email: auth.user?.email ?? '',
+            role: auth.userRole,
             onLogout: auth.logout,
           );
         }
@@ -70,11 +80,13 @@ class _WebAppState extends State<WebApp> {
 class _WebAccessDenied extends StatelessWidget {
   final String name;
   final String email;
+  final String role;
   final Future<void> Function() onLogout;
 
   const _WebAccessDenied({
     required this.name,
     required this.email,
+    required this.role,
     required this.onLogout,
   });
 
@@ -105,7 +117,7 @@ class _WebAccessDenied extends StatelessWidget {
                   ),
                   const SizedBox(height: 20),
                   const Text(
-                    'Admin access required',
+                    'Console access required',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                         fontSize: 19,
@@ -114,10 +126,10 @@ class _WebAccessDenied extends StatelessWidget {
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    'Signed in as $name ($email). This account does not have '
-                    'administrator privileges, so the admin console is not '
-                    'available. The organizer web console is not part of this '
-                    'release.',
+                    'Signed in as $name ($email). This web console is for '
+                    'administrators and organizers. This account has the '
+                    '"${role.isEmpty ? 'student' : role}" role, which uses the '
+                    'CampusConnect mobile app.',
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                         fontSize: 13,

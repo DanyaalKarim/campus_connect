@@ -41,9 +41,10 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
     if (!success) {
       setState(() =>
           _localError = auth.errorMessage ?? 'Unable to sign in. Try again.');
-    } else if (auth.userRole != 'admin') {
+    } else if (auth.userRole != 'admin' && auth.userRole != 'organizer') {
       setState(() => _localError =
-          'This account does not have administrator access.');
+          'This account does not have admin or organizer access. '
+          'Student accounts use the CampusConnect mobile app.');
       await auth.logout();
     }
   }
@@ -142,7 +143,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                         ),
                         const SizedBox(height: 6),
                         const Text(
-                          'Admin Console',
+                          'Admin & Organizer Console',
                           style: TextStyle(
                               color: Color(0xFF93C5FD),
                               fontSize: 14,
@@ -183,7 +184,8 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                             ),
                             const SizedBox(height: 6),
                             const Text(
-                              'Use the admin account for your Firebase project.',
+                              'Use your admin or organizer account for this '
+                              'Firebase project.',
                               style: TextStyle(
                                   fontSize: 12.5,
                                   color: AdminColors.textMuted),
@@ -271,7 +273,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                                             strokeWidth: 2,
                                             color: Colors.white),
                                       )
-                                    : const Text('Sign in to admin console'),
+                                    : const Text('Sign in'),
                               ),
                             ),
                             const SizedBox(height: 24),
@@ -337,7 +339,7 @@ class _SignInHelp extends StatelessWidget {
                   size: 16, color: AdminColors.blue),
               const SizedBox(width: 8),
               Text(
-                'Admin sign-in details',
+                'Console sign-in details',
                 style: const TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w700,
@@ -349,7 +351,8 @@ class _SignInHelp extends StatelessWidget {
           const SizedBox(height: 10),
           const _HelpRow(
             label: 'Email / ID',
-            value: 'The email of a Firebase Auth user with role "admin".',
+            value: 'The email of a Firebase Auth user with role "admin" or '
+                '"organizer".',
           ),
           const SizedBox(height: 7),
           const _HelpRow(
