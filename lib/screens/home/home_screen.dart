@@ -250,7 +250,8 @@ class _HomeTab extends StatelessWidget {
                   Icons.notifications_outlined,
                   color: isDark ? AppColors.darkTextPrimary : Colors.white,
                 ),
-                onPressed: () {},
+                tooltip: 'Announcements',
+                onPressed: onViewAllAnnouncements,
               ),
               IconButton(
                 icon: Icon(

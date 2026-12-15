@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:provider/provider.dart';
 
+import '../../providers/event_provider.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/registration_utils.dart';
 import 'qr_ticket_screen.dart';
 import '../feedback/feedback_screen.dart';
 
@@ -82,6 +85,8 @@ class _MyEventsScreenState extends State<MyEventsScreen>
     required bool isUpcoming,
     required bool isDark,
   }) {
+    final eventProvider = context.watch<EventProvider>();
+
     return StreamBuilder<QuerySnapshot>(
       stream: FirebaseFirestore.instance
           .collection('registrations')
@@ -100,21 +105,28 @@ class _MyEventsScreenState extends State<MyEventsScreen>
           return _buildEmpty(isUpcoming, isDark);
         }
 
+        // Event dates come from the event list, so wait until it is available
+        if (eventProvider.events.isEmpty) {
+          if (eventProvider.isLoading) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (eventProvider.errorMessage != null) {
+            return _buildError('Failed to load events');
+          }
+        }
+
+        final eventDates = {
+          for (final event in eventProvider.events) event.eventId: event.date,
+        };
         final now = DateTime.now();
         final registrations = snapshot.data!.docs.where((doc) {
           final data = doc.data() as Map<String, dynamic>;
-          final registeredAt = data['registeredAt'];
-          DateTime? eventDate;
-
-          if (registeredAt is Timestamp) {
-            eventDate = registeredAt.toDate();
-          }
-
-          if (eventDate == null) return false;
-
-          return isUpcoming
-              ? eventDate.isAfter(now) || eventDate.isAtSameMomentAs(now)
-              : eventDate.isBefore(now);
+          return isUpcomingRegistration(
+                status: data['status'] ?? 'registered',
+                eventDate: eventDates[data['eventId']],
+                now: now,
+              ) ==
+              isUpcoming;
         }).toList();
 
         if (registrations.isEmpty) {
