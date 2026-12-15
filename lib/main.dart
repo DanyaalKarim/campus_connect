@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -28,8 +29,11 @@ void main() async {
     cacheSizeBytes: Settings.CACHE_SIZE_UNLIMITED,
   );
 
-  // Initialize notifications
-  await NotificationService().initialize();
+  // Push notifications are set up for mobile only. On the web, waiting for
+  // the permission prompt would keep the page blank.
+  if (!kIsWeb) {
+    await NotificationService().initialize();
+  }
 
   runApp(const CampusConnectApp());
 }
